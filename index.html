@@ -1320,7 +1320,10 @@
         const nowDate = new Date();
         const activeHours = getActiveHoursForDate(nowDate);
         const hadTimer = typeof state.timerEndTime === 'number' && state.timerEndTime > 0;
-        const isActiveHours = isTimeActive(activeHours);
+        // Слабость считаем, если сам таймер стоит внутри рабочих часов
+        // (а не если «сейчас» в рабочих часах). Иначе нажатие до окончания
+        // таймера после конца окна или ночью не засчитывалось как слабость.
+        const isActiveHours = hadTimer && isTsInActiveHours(state.timerEndTime);
 
         // Сбрасываем устаревшую запись, чтобы undo не откатил чужие минуты
         state.lastWillpowerOp = null;
@@ -1340,7 +1343,9 @@
           const diffMs = state.timerEndTime - nowTime;
 
           if (diffMs > 0) {
-            const mins = Math.round(diffMs / 60000);
+            // Минуты слабости — только те, что попадают в рабочие часы
+            // (ночные минуты ожидания слабостью не считаются)
+            const mins = countActiveMinutesBetween(nowTime, state.timerEndTime);
             if (mins > 0) {
               weakMins = mins;
               state.willpower.totalWeakness += mins;
