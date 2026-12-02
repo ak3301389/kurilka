@@ -1,0 +1,52 @@
+{
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**",
+      "deploy.bat"
+    ],
+    "headers": [
+      {
+        "source": "/sw.js",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, no-store, must-revalidate"
+          }
+        ]
+      },
+      {
+        "source": "/index.html",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, no-store, must-revalidate"
+          }
+        ]
+      },
+      {
+        "source": "/manifest.json",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, no-store, must-revalidate"
+          }
+        ]
+      },
+      {
+        "source": "**/*.@(png|svg|mp3|ico|webp)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=31536000"
+          }
+        ]
+      }
+    ],
+    "predeploy": [
+      "node -e \"const fs=require('fs');const t=Date.now();const p='sw.js';const s=fs.readFileSync(p,'utf8').replace(/CACHE_NAME = '[^']*'/, 'CACHE_NAME = ' + String.fromCharCode(39) + 'ne-kuryu-cache-' + t + String.fromCharCode(39));fs.writeFileSync(p,s);console.log('sw.js CACHE_NAME: ne-kuryu-cache-' + t);\""
+    ]
+  }
+}

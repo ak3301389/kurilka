@@ -1,0 +1,2404 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1e3c72">
+  <link rel="icon" href="/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="manifest" href="/manifest.json">
+  <title>Не курю!</title>
+  <style>
+    :root {
+      --bg1: #1e3c72;
+      --bg2: #2a5298;
+      --card: rgba(255, 255, 255, 0.10);
+      --card-border: rgba(255, 255, 255, 0.18);
+      --text: #fff;
+      --muted: rgba(255, 255, 255, 0.65);
+      --accent: #4caf50;
+      --danger: #ff6b6b;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(160deg, var(--bg1) 0%, var(--bg2) 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      width: 100%;
+      flex: 1;
+    }
+
+    /* ЭКРАН АВТОРИЗАЦИИ */
+    #authScreen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      text-align: center;
+    }
+
+    .auth-title {
+      font-size: 28px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .auth-sub {
+      opacity: 0.8;
+      margin-bottom: 30px;
+      font-size: 14px;
+    }
+
+    /* ОСНОВНОЙ ЭКРАН */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: none;
+    }
+
+    .user-name {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .card-title {
+      font-size: 14px;
+      text-transform: uppercase;
+      opacity: 0.8;
+      margin-bottom: 12px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    /* ТАЙМЕРЫ */
+    .timer-big {
+      font-size: 36px;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1.2;
+    }
+
+    .timer-sub {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .timer-cigs {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    /* СТАТИСТИКА */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .stat {
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* КНОПКИ */
+    button {
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      padding: 16px;
+      cursor: pointer;
+      color: #fff;
+      width: 100%;
+      transition: transform 0.1s;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--danger);
+    }
+
+    .btn-primary.ready {
+      background: var(--accent);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7);
+      }
+
+      70% {
+        box-shadow: 0 0 0 10px rgba(76, 175, 80, 0);
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(76, 175, 80, 0);
+      }
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.15);
+      font-size: 14px;
+      padding: 12px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(0, 0, 0, 0.85);
+      padding: 12px 24px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s, transform 0.3s;
+      z-index: 1000;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast.good {
+      background: rgba(76, 175, 80, 0.95);
+    }
+
+    .toast.bad {
+      background: rgba(255, 107, 107, 0.95);
+    }
+
+    /* ГРАФИК */
+    .chart-scroll {
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 8px;
+    }
+
+    .chart-track {
+      display: flex;
+      align-items: flex-end;
+      gap: 24px;
+      height: 130px;
+      padding: 4px 0;
+      width: max-content;
+    }
+
+    .chart-month {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      position: relative;
+    }
+
+    .chart-month-title {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: left;
+      padding-left: 4px;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+      height: 0;
+      overflow: hidden;
+    }
+
+    .chart-sticky-title {
+      position: sticky;
+      left: 0;
+      top: 0;
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+      background: rgba(30, 60, 114, 0.95);
+      padding: 1px 8px;
+      border-radius: 6px;
+      margin-bottom: 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .chart-month-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      height: 100%;
+    }
+
+    /* ВЫДЕЛЕНИЕ СЕГОДНЯШНЕГО ДНЯ (ширину колонки не меняем, чтобы не сдвигать сетку дат) */
+    .chart-month-bars [data-today="1"] {
+      position: relative;
+      border-radius: 8px;
+      background: rgba(76, 175, 80, 0.16);
+      /* Мягкая обводка + свечение без влияния на layout (box-shadow не занимает место) */
+      box-shadow: 0 0 0 1px rgba(76, 175, 80, 0.55), 0 0 12px rgba(76, 175, 80, 0.35);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    /* Маркер-точка сверху над колонкой */
+    .chart-month-bars [data-today="1"]::before {
+      content: '';
+      position: absolute;
+      top: -5px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #b9ffc0;
+      box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.55), 0 0 8px rgba(76, 175, 80, 0.9);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Подпись числа дня — аккуратный скруглённый бейдж */
+    .chart-month-bars [data-today="1"] > div:last-child {
+      margin-top: 2px;
+      padding: 1px 4px;
+      min-width: 16px;
+      text-align: center;
+      background: var(--accent);
+      color: #fff;
+      border-radius: 999px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    /* ПЛАШКА: ПРОПУЩЕННЫЙ ДЕНЬ */
+    .missed-banner {
+      background: rgba(255, 217, 61, 0.12);
+      border: 1px solid rgba(255, 217, 61, 0.4);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .missed-banner-text {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      line-height: 1.35;
+    }
+
+    .missed-banner-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .missed-banner-actions button {
+      flex: 1;
+      font-size: 13px;
+      padding: 8px 10px;
+    }
+
+    /* РЕЖИМ «ОТЛОЖИТЬ ПЕРЕКУР» */
+    .craving-btn {
+      background: rgba(255, 217, 61, 0.14);
+      border: 1px solid rgba(255, 217, 61, 0.45);
+      color: #ffd93d;
+      font-size: 14px;
+      padding: 12px;
+      margin-top: 8px;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 900;
+    }
+
+    .modal-card {
+      background: linear-gradient(160deg, var(--bg1) 0%, var(--bg2) 100%);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 20px;
+      max-width: 340px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .craving-timer {
+      font-size: 44px;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1.1;
+      margin: 4px 0 10px 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .modal-text {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+      margin-bottom: 14px;
+    }
+
+    /* МОДАЛКА НАСТРОЕК */
+    .settings-overlay {
+      align-items: flex-start;
+      overflow-y: auto;
+      z-index: 950;
+    }
+
+    .settings-card {
+      position: relative;
+      width: 100%;
+      max-width: 380px;
+      padding: 20px 16px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1;
+    }
+
+    .modal-close:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ЭКРАН АВТОРИЗАЦИИ -->
+  <div id="authScreen">
+    <div class="auth-title">🚭 Не курю</div>
+    <div class="auth-sub">Войдите, чтобы синхронизировать<br>прогресс и таймеры</div>
+    <button class="btn-primary" id="startLoginBtn" style="max-width: 300px;">Войти через Google</button>
+  </div>
+
+  <!-- ОСНОВНОЙ ЭКРАН -->
+  <div id="mainApp" class="container hidden">
+    <!-- ПЛАШКА: НАПОМИНАНИЕ О ВЧЕРАШНЕМ ДНЕ -->
+    <div id="missedDayBanner" class="missed-banner hidden">
+      <div class="missed-banner-text" id="missedDayText">Вчера не было записей. День прошёл без сигарет?</div>
+      <div class="missed-banner-actions">
+        <button class="btn-secondary" id="missedDayZeroBtn" style="color: var(--accent);">Да, 0 сигарет</button>
+        <button class="btn-secondary" id="missedDayEditBtn">Указать</button>
+      </div>
+    </div>
+
+    <div class="header">
+      <div class="user-info">
+        <img id="userAvatar" class="avatar" src="" alt="">
+        <span id="userName" class="user-name">Загрузка...</span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button id="openSettingsBtn" class="btn-secondary" title="Настройки"
+          style="width:auto; padding:8px 12px; font-size:14px; line-height:1;">⚙️</button>
+        <button id="pushBtn" class="btn-secondary" style="width:auto; padding:8px 12px; font-size:12px;">🔔</button>
+        <button id="logoutBtn" class="btn-secondary"
+          style="width:auto; padding:8px 12px; font-size:12px;">Выйти</button>
+      </div>
+    </div>
+
+    <!-- БЛОК: СЕГОДНЯ (ГЛАВНЫЙ С ТАЙМЕРОМ) -->
+    <div class="card" style="background: rgba(255,107,107,0.1); border-color: rgba(255,107,107,0.3);">
+      <div class="card-title" style="color: var(--danger);">Следующая сигарета</div>
+
+      <!-- Увеличенный таймер -->
+      <div id="cigTimerText" style="font-size: 32px; font-weight: 800; color: var(--text); margin: 10px 0 20px 0;">—
+      </div>
+
+      <div class="grid" style="margin-bottom: 20px;">
+        <div class="stat">
+          <div class="stat-val" id="todayLimit">20</div>
+          <div class="stat-label">Лимит по плану</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val" id="todayActual">0</div>
+          <div class="stat-label">Выкурено</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val" id="todayLeft">20</div>
+          <div class="stat-label">Остаток лимита</div>
+        </div>
+      </div>
+      <button class="btn-primary" id="addCigBtn">Покурить</button>
+      <button class="btn-secondary" id="undoCigBtn" style="margin-top: 8px;">−1 (ошибся)</button>
+      <button class="craving-btn" id="cravingBtn">⏳ Отложить перекур</button>
+    </div>
+
+    <div id="tomorrowPlan" style="font-size: 13px; color: var(--muted); margin-bottom: 16px; text-align: center;">
+      Завтра по плану: —
+    </div>
+
+    <!-- БЛОК: СИЛА И СЛАБОСТЬ -->
+    <div class="card">
+      <div class="card-title">Статистика силы воли</div>
+      <div class="grid" style="grid-template-columns: 1fr 1fr;">
+
+        <!-- Время силы -->
+        <div class="stat" style="background: rgba(76, 175, 80, 0.1); border-radius: 12px; padding: 10px;">
+          <div class="stat-val" style="color: var(--accent); font-size: 18px;" id="strengthToday">0 мин</div>
+          <div class="stat-label">Сила сегодня</div>
+          <div style="font-size: 11px; color: var(--muted); margin-top: 4px;" id="strengthTotal">Всего: 0 мин</div>
+        </div>
+
+        <!-- Время слабости -->
+        <div class="stat" style="background: rgba(255, 107, 107, 0.1); border-radius: 12px; padding: 10px;">
+          <div class="stat-val" style="color: var(--danger); font-size: 18px;" id="weaknessToday">0 мин</div>
+          <div class="stat-label">Слабость сегодня</div>
+          <div style="font-size: 11px; color: var(--muted); margin-top: 4px;" id="weaknessTotal">Всего: 0 мин</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- БЛОК: ДО ПОЛНОГО ОТКАЗА (в одну строку) -->
+    <div class="card"
+      style="padding: 12px 16px; text-align: center; background: transparent; border-color: rgba(255,255,255,0.1); margin-bottom: 12px; display: flex; align-items: center; justify-content: center; gap: 12px;">
+      <div style="font-size: 12px; opacity: 0.7; text-transform: uppercase;">До полного отказа:</div>
+      <div style="font-size: 18px; font-weight: 700; color: var(--accent);" id="globalTimer">—</div>
+    </div>
+
+    <!-- БЛОК: ГРАФИК СНИЖЕНИЯ -->
+    <div class="card" style="padding: 12px; margin-bottom: 12px;">
+      <div class="card-title" style="text-align: center; margin-bottom: 8px;">График снижения</div>
+      <div id="planChartScroll" class="chart-scroll">
+        <div id="chartStickyTitle" class="chart-sticky-title"></div>
+        <div id="planChart" class="chart-track">
+          <!-- Месяцы и столбики будут генерироваться скриптом -->
+        </div>
+      </div>
+    </div>
+
+    <!-- БЛОК: КОПИЛКА -->
+    <div class="card">
+      <div class="card-title">Копилка</div>
+      <div class="grid">
+        <div class="stat">
+          <div class="stat-val" id="savedToday" style="color: var(--accent);">0 ₽</div>
+          <div class="stat-label">Сэкономлено сегодня</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val" id="savedTotal" style="color: var(--accent);">0 ₽</div>
+          <div class="stat-label">За всё время</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val" id="progress">0%</div>
+          <div class="stat-label">Прогресс</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- МОДАЛКА: НАСТРОЙКИ -->
+    <div id="settingsModal" class="modal-overlay hidden settings-overlay">
+    <div class="card settings-card" id="settingsCard">
+      <button class="modal-close" id="closeSettingsBtn" title="Закрыть">✕</button>
+      <div class="card-title">Настройки</div>
+      <div style="text-align: left; margin-bottom: 12px;">
+        <label style="font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px;">Цена пачки (₽)</label>
+        <input type="number" id="setPrice"
+          style="width: 100%; padding: 10px; border-radius: 8px; border: none; font-size: 16px;">
+      </div>
+      <div style="text-align: left; margin-bottom: 12px;">
+        <label style="font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px;">Базовое кол-во в день
+          (шт)</label>
+        <input type="number" id="setBaseline"
+          style="width: 100%; padding: 10px; border-radius: 8px; border: none; font-size: 16px;">
+      </div>
+      <div style="text-align: left; margin-bottom: 12px;">
+        <label style="font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px;">Дата старта</label>
+        <input type="date" id="startDateInput"
+          style="width: 100%; padding: 10px; border-radius: 8px; border: none; font-size: 16px;">
+      </div>
+
+      <div style="text-align: left; margin-bottom: 12px;">
+        <label style="font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px;">Дата полного
+          отказа</label>
+        <input type="date" id="setDeadline"
+          style="width: 100%; padding: 10px; border-radius: 8px; border: none; font-size: 16px;">
+      </div>
+
+      <div style="text-align: left; margin-bottom: 12px;">
+        <label style="font-size: 12px; color: var(--muted); display: block; margin-bottom: 8px;">Рабочие часы по дням
+          недели</label>
+        <div id="scheduleContainer" style="display: flex; flex-direction: column; gap: 6px;">
+          <!-- Строки дней недели будут генерироваться скриптом -->
+        </div>
+      </div>
+
+      <button class="btn-primary" id="saveSettingsBtn" style="background: #7c4dff;">Сохранить настройки</button>
+
+      <div style="text-align: left; margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.15);">
+        <label style="font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px;">Добавить задним числом
+          — дата</label>
+        <input type="date" id="backfillDate"
+          style="width: 100%; padding: 10px; border-radius: 8px; border: none; font-size: 16px; margin-bottom: 8px;">
+        <label style="font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px;">Сколько сигарет</label>
+        <input type="number" id="backfillCount" min="1"
+          style="width: 100%; padding: 10px; border-radius: 8px; border: none; font-size: 16px;">
+        <button class="btn-secondary" id="backfillBtn" style="margin-top: 8px;">Добавить задним числом</button>
+      </div>
+
+      <!-- НОВАЯ КНОПКА СБРОСА ВОЛИ -->
+      <button class="btn-secondary" id="resetWillpowerBtn"
+        style="margin-top: 12px; color: #ffd93d; border: 1px solid rgba(255,217,61,0.3);">⚖️ Сбросить стату силы
+        воли</button>
+
+      <button class="btn-secondary" id="clearHistoryBtn"
+        style="margin-top: 12px; color: #ff6b6b; border: 1px solid rgba(255,107,107,0.3);">🗑️ Очистить всю
+        историю</button>
+    </div>
+    </div>
+
+    <audio id="notifSound" src="/notification.mp3" preload="auto"></audio>
+  </div>
+
+  <!-- МОДАЛКА: ОТЛОЖИТЬ ПЕРЕКУР -->
+  <div id="cravingModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-title">⏳ Отложить перекур</div>
+      <div class="craving-timer" id="cravingTimer">5:00</div>
+      <button class="btn-secondary" id="cravingPlusBtn" style="margin-bottom: 10px;">+5 мин</button>
+      <div class="modal-text" id="cravingReward"
+        style="color: var(--accent); font-weight: 700; margin-bottom: 8px;">В силу воли: +5 мин</div>
+      <div class="modal-text">Сделай глубокий вдох и выпей воды — тяга длится 3–5 минут</div>
+      <button class="btn-secondary" id="cravingCancelBtn">Отмена</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, updateDoc, deleteField, arrayUnion, arrayRemove, increment } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBR122HnUj2yY1uxpt3Z-G9yYL4B1NDlxo",
+      authDomain: "quit-smoking-87817.firebaseapp.com",
+      projectId: "quit-smoking-87817",
+      storageBucket: "quit-smoking-87817.firebasestorage.app",
+      messagingSenderId: "114556073072",
+      appId: "1:114556073072:web:923eb87de6ba74fe5830b5"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    // Современный офлайн-кэш Firestore (persistent cache + multi-tab)
+    const db = initializeFirestore(app, {
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+    });
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+
+    // Кэш уже настроен в initializeFirestore — enableIndexedDbPersistence больше не нужен
+
+    // Глобальные переменные состояния
+    let state = null;
+    let userUid = null;
+    let timerInterval = null;
+    let unsubscribeSnapshot = null; // функция отписки от onSnapshot
+    let lastRenderDate = null;      // локальная дата (YYYY-MM-DD) последней отрисовки
+    let hasLoadedSnapshot = false;  // получен ли первый снапшот из Firestore
+                                    // (до него фоновые авто-записи запрещены)
+
+    // Отписка от подписки на документ пользователя (вызывается при выходе)
+    const detachSnapshot = () => {
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+    };
+    let timerEndTime = null;
+    const $ = id => document.getElementById(id);
+
+    // --- УТИЛИТЫ ДАТ ---
+    const toISODate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const getTodayISO = () => {
+      return toISODate(new Date());
+    };
+    const addDays = (iso, n) => {
+      const d = new Date(iso + 'T12:00:00');
+      d.setDate(d.getDate() + n);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const diffDays = (isoA, isoB) => {
+      const a = new Date(isoA + 'T12:00:00').getTime();
+      const b = new Date(isoB + 'T12:00:00').getTime();
+      return Math.round((b - a) / 86400000);
+    };
+    // Проверка, что строка — реальная дата в формате YYYY-MM-DD (без NaN и '' )
+    const isValidISODate = (iso) => {
+      if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+      const d = new Date(iso + 'T12:00:00');
+      if (Number.isNaN(d.getTime())) return false;
+      const back = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      return back === iso;
+    };
+
+    // Единая цена пачки по умолчанию (0 — валидное значение, поэтому не через ||)
+    const DEFAULT_PACK_PRICE = 210;
+    const getPackPrice = () => {
+      const raw = state?.settings?.price;
+      const num = Number(raw);
+      if (raw === null || raw === undefined || Number.isNaN(num)) return DEFAULT_PACK_PRICE;
+      return num;
+    };
+
+    // --- ИСТОРИЯ ЦЕН ПАЧКИ ---
+    // state.priceHistory = { "YYYY-MM-DD": number }, ключ — дата, с которой действует цена.
+    // Нужна, чтобы изменение цены в настройках влияло только с текущей даты
+    // и не переписывало расчёты прошлых дней.
+    const ensurePriceHistory = () => {
+      if (!state) return {};
+      const isPlain = !!state.priceHistory
+        && typeof state.priceHistory === 'object'
+        && !Array.isArray(state.priceHistory);
+      const validKeys = isPlain ? Object.keys(state.priceHistory).filter(isValidISODate) : [];
+      // Нет истории (старые данные) — вся прошлая история сохраняется по текущей цене
+      if (!validKeys.length) {
+        const startISO = isValidISODate(state.settings?.startDate) ? state.settings.startDate : getTodayISO();
+        state.priceHistory = { [startISO]: getPackPrice() };
+      }
+      return state.priceHistory;
+    };
+
+    // Цена пачки, действовавшая на конкретную дату:
+    // последняя запись с датой <= dateISO, иначе самая ранняя, иначе — текущая цена
+    const getPriceForDate = (dateISO) => {
+      const history = ensurePriceHistory();
+      const keys = Object.keys(history).filter(isValidISODate).sort();
+      if (!keys.length) return getPackPrice();
+
+      const iso = isValidISODate(dateISO) ? dateISO : getTodayISO();
+      let matchedKey = null;
+      for (const key of keys) {
+        if (key <= iso) matchedKey = key;
+        else break;
+      }
+
+      const raw = history[matchedKey === null ? keys[0] : matchedKey];
+      const num = Number(raw);
+      return Number.isFinite(num) ? num : getPackPrice();
+    };
+
+    // Записать изменение цены: действует с сегодняшнего дня (повторное
+    // сохранение в тот же день просто перезаписывает ключ today)
+    const updatePriceHistory = (newPrice, prevPrice, startDate) => {
+      if (!state) return {};
+      ensurePriceHistory();
+      const history = state.priceHistory;
+
+      const today = getTodayISO();
+      const hasToday = Object.prototype.hasOwnProperty.call(history, today);
+      const priceChanged = Number(newPrice) !== Number(prevPrice);
+      if (priceChanged || !hasToday) {
+        history[today] = Number(newPrice);
+      }
+
+      // Старт сдвинули раньше самой ранней записи — базовая цена нужна и на старте
+      const baseISO = isValidISODate(startDate) ? startDate : today;
+      const earliestKey = Object.keys(history).filter(isValidISODate).sort()[0];
+      if (earliestKey && baseISO < earliestKey) {
+        const earliestPrice = Number(history[earliestKey]);
+        history[baseISO] = Number.isFinite(earliestPrice) ? earliestPrice : getPackPrice();
+      }
+      return history;
+    };
+
+    // Получить часы начала и конца для конкретной даты
+    const getActiveHoursForDate = (dateObj) => {
+      const day = dateObj.getDay(); // 0-6
+      let sch = { start: '06:00', end: '23:59' };
+      if (state?.settings?.schedule && state.settings.schedule[day]) {
+        sch = state.settings.schedule[day];
+      }
+      // Поддержка старого формата (числа)
+      const startStr = typeof sch.start === 'number' ? `${String(sch.start).padStart(2, '0')}:00` : sch.start;
+      const endStr = typeof sch.end === 'number' ? `${String(sch.end).padStart(2, '0')}:59` : sch.end;
+
+      return { start: startStr, end: endStr };
+    };
+
+    // Проверка времени в рабочем диапазоне (с учетом перехода через полночь)
+    const isTimeActive = ({ start, end }) => {
+      const now = new Date();
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      const toMins = (t) => t.split(':').map(Number).reduce((h, m) => h * 60 + m);
+      const [sMins, eMins] = [toMins(start), toMins(end)];
+
+      return sMins <= eMins
+        ? (nowMins >= sMins && nowMins <= eMins)
+        : (nowMins >= sMins || nowMins <= eMins);
+    };
+
+    // «ЧЧ:ММ» -> минуты от начала суток
+    const toMinsOfDay = (t) => {
+      const parts = String(t).split(':').map(Number);
+      const h = Number.isFinite(parts[0]) ? parts[0] : 0;
+      const m = Number.isFinite(parts[1]) ? parts[1] : 0;
+      return h * 60 + m;
+    };
+
+    // Попадает ли конкретный момент времени в рабочие часы своего дня (по расписанию)
+    const isTsInActiveHours = (ts) => {
+      const d = new Date(ts);
+      const { start, end } = getActiveHoursForDate(d);
+      const mins = d.getHours() * 60 + d.getMinutes();
+      const sMins = toMinsOfDay(start);
+      const eMins = toMinsOfDay(end);
+      return sMins <= eMins
+        ? (mins >= sMins && mins <= eMins)
+        : (mins >= sMins || mins <= eMins);
+    };
+
+    // Сколько минут из интервала (fromTs, toTs) попадает в рабочие часы.
+    // Часы сна (вне расписания) в силу воли не засчитываются.
+    const countActiveMinutesBetween = (fromTs, toTs) => {
+      if (!Number.isFinite(fromTs) || !Number.isFinite(toTs) || toTs <= fromTs) return 0;
+      const MAX_MS = 3 * 24 * 60 * 60 * 1000; // больше 3 суток ожидания не считаем
+      const from = Math.max(fromTs, toTs - MAX_MS);
+      let minutes = 0;
+      // Идём по границам минут: каждая минута учитывается ровно один раз
+      for (let cursor = Math.ceil(from / 60000) * 60000; cursor < toTs; cursor += 60000) {
+        if (isTsInActiveHours(cursor)) minutes++;
+      }
+      return minutes;
+    };
+
+    // «Живое» начисление силы за ожидание после истечения таймера.
+    // Учитываются только минуты внутри рабочих часов; прогресс копим в
+    // state.liveStrengthCreditedUntil, чтобы минуты не начислялись повторно.
+    const creditLiveWaitMinutes = (upToTs = Date.now(), opts = {}) => {
+      if (!state) return 0;
+      const endTs = Number.isFinite(upToTs) ? upToTs : Date.now();
+      const timerEnd = Number(state.timerEndTime);
+      if (!Number.isFinite(timerEnd) || timerEnd <= 0) return 0;
+      if (endTs <= timerEnd) return 0;
+
+      const marker = Number(state.liveStrengthCreditedUntil);
+      const creditedUntil = (Number.isFinite(marker) && marker > timerEnd) ? marker : timerEnd;
+      if (endTs <= creditedUntil) return 0;
+
+      const creditedDate = opts.date || getTodayISO();
+      const mins = countActiveMinutesBetween(creditedUntil, endTs);
+
+      // Метка прогресса двигается всегда, даже если рабочих минут не набралось
+      state.liveStrengthCreditedUntil = endTs;
+      if (mins <= 0) return 0;
+
+      if (!state.willpower) state.willpower = { totalStrength: 0, totalWeakness: 0, daily: {} };
+      if (!state.willpower.daily) state.willpower.daily = {};
+      if (!state.willpower.daily[creditedDate]) state.willpower.daily[creditedDate] = { strength: 0, weakness: 0 };
+
+      state.willpower.totalStrength += mins;
+      state.willpower.daily[creditedDate].strength += mins;
+
+      // Копим сумму за текущий интервал ожидания — нужна для отката (undo)
+      state.liveCreditedMinutes = (Number(state.liveCreditedMinutes) || 0) + mins;
+      if (!state.liveCreditedDate) state.liveCreditedDate = creditedDate;
+
+      if (opts.toast) showToast(`Сила: +${mins} мин`, 'good');
+      // Точечная запись: только инкременты силы + метки прогресса.
+      // Ни smoked, ни settings, ни state целиком не отправляем.
+      if (opts.save !== false) {
+        patchUserDoc({
+          'willpower.totalStrength': increment(mins),
+          [`willpower.daily.${creditedDate}.strength`]: increment(mins),
+          liveStrengthCreditedUntil: endTs,
+          liveCreditedMinutes: state.liveCreditedMinutes,
+          liveCreditedDate: state.liveCreditedDate
+        });
+      }
+      return mins;
+    };
+
+    // Откат всей «живой» силы, начисленной за интервал ожидания перед последней сигаретой
+    const rollbackLiveStrength = () => {
+      if (!state) return null;
+      const op = state.lastLiveOp;
+      state.lastLiveOp = null;
+      if (!op) return null;
+      const mins = Number(op.mins) || 0;
+      if (mins <= 0 || !state.willpower) return null;
+
+      const day = isValidISODate(op.date) ? op.date : getTodayISO();
+      state.willpower.totalStrength = Math.max(0, (Number(state.willpower.totalStrength) || 0) - mins);
+      if (state.willpower.daily && state.willpower.daily[day]) {
+        state.willpower.daily[day].strength = Math.max(0, (Number(state.willpower.daily[day].strength) || 0) - mins);
+      }
+      showToast(`Откат силы за ожидание: −${mins} мин`, 'warn');
+      // Возвращаем, что именно откатили — для точечного decrement в Firestore
+      return { mins, date: day };
+    };
+    // --- ЛОГИКА ПЛАНА ---
+    // Честный дневной лимит: до дедлайна минимум 1 шт., в день дедлайна и позже — строго 0
+    const getPlannedForDate = (iso) => {
+      if (!state?.settings?.startDate || !state?.settings?.deadline) return 20;
+      const baseline = Number(state.settings.baseline);
+      const total = diffDays(state.settings.startDate, state.settings.deadline);
+      const passed = diffDays(state.settings.startDate, iso);
+      if (passed < 0) return baseline > 0 ? baseline : 0;
+      if (!(baseline > 0)) return 0;
+      if (total <= 0) return 0;
+      if (passed >= total) return 0;
+      return Math.max(1, Math.ceil(baseline * (1 - passed / total)));
+    };
+    const getPlannedForToday = () => getPlannedForDate(getTodayISO());
+
+    // Расчёт момента следующей сигареты: прогрессивный интервал внутри рабочего окна.
+    // Если сейчас ночь (до начала рабочих часов сегодняшнего дня), таймер ставится
+    // внутрь сегодняшнего окна (начало рабочих часов + первый интервал), а не на ночь.
+    const computeNextTimerEnd = (fromDate = new Date()) => {
+      if (!state) return null;
+
+      const dayHours = getActiveHoursForDate(fromDate);
+      const sMins = toMinsOfDay(dayHours.start);
+      const eMins = toMinsOfDay(dayHours.end);
+      const crossMidnight = eMins < sMins;
+
+      // Границы рабочего окна текущих суток
+      const windowStart = new Date(fromDate);
+      windowStart.setHours(Math.floor(sMins / 60), sMins % 60, 0, 0);
+      const windowEnd = new Date(fromDate);
+      windowEnd.setHours(Math.floor(eMins / 60), eMins % 60, 59, 999);
+      if (crossMidnight) windowEnd.setDate(windowEnd.getDate() + 1);
+
+      const startTs = windowStart.getTime();
+      const endTs = windowEnd.getTime();
+      const windowMs = endTs - startTs;
+      if (windowMs <= 0) return null; // рабочих часов сегодня нет
+
+      const today = toISODate(fromDate);
+      const planned = getPlannedForDate(today);
+      const smokedToday = state.smoked?.[today]?.length || 0;
+      const left = Math.max(1, planned - smokedToday);
+
+      // Рабочие часы уже закончились — таймер не ставим,
+      // чтобы утром не начислялся лишний «догон» за ночь
+      if (fromDate.getTime() > endTs) return null;
+
+      // Ночь до начала рабочих часов: первый интервал отсчитываем от начала окна,
+      // чтобы ночные сигареты равномерно увеличивали интервал между дневными
+      if (fromDate.getTime() < startTs) {
+        const interval = windowMs / left;
+        return Math.min(startTs + interval, endTs);
+      }
+
+      // Внутри рабочих часов — равномерно делим остаток окна на остаток лимита
+      const msLeft = endTs - fromDate.getTime();
+      if (msLeft <= 0) return null;
+      return fromDate.getTime() + msLeft / left;
+    };
+
+    // --- СТАТИСТИКА И ЭКОНОМИЯ ---
+    const computeStats = () => {
+      if (!state) return { savedToday: 0, savedTotal: 0, progress: 0, todayCount: 0 };
+      const today = getTodayISO();
+      const base = Number(state.settings?.baseline) || 20;
+
+      const startISO = isValidISODate(state.settings?.startDate) ? state.settings.startDate : today;
+      const deadlineISO = isValidISODate(state.settings?.deadline) ? state.settings.deadline : addDays(startISO, 60);
+      const yesterday = addDays(today, -1);
+
+      // Экономия за все прошедшие дни: от startDate до вчера включительно.
+      // Нет записей за день — значит выкурено 0 (как на графике), день честно идёт в копилку.
+      // Цена за 1 шт берётся по истории цен на каждый конкретный день,
+      // поэтому смена цены не переписывает прошлые дни.
+      let savedTotalMoney = 0;
+      let cursor = startISO;
+      let guard = 0;
+      while (cursor <= yesterday && guard < 3700) {
+        const count = state.smoked?.[cursor]?.length || 0;
+        const savedCigs = Math.max(0, base - count);
+        savedTotalMoney += savedCigs * (getPriceForDate(cursor) / 20);
+        cursor = addDays(cursor, 1);
+        guard++;
+      }
+
+      const todayCount = state.smoked?.[today]?.length || 0;
+      // Сегодняшняя экономия в реальном времени (только если план уже стартовал)
+      const savedTodayCigs = startISO <= today ? Math.max(0, base - todayCount) : 0;
+      const savedTodayMoney = savedTodayCigs * (getPriceForDate(today) / 20);
+      const totalMoney = savedTotalMoney + savedTodayMoney;
+
+      const total = diffDays(startISO, deadlineISO);
+      const passed = Math.max(0, Math.min(total, diffDays(startISO, today)));
+      const progress = total > 0 ? Math.round((passed / total) * 100) : 0;
+
+      return { savedToday: savedTodayMoney, savedTotal: totalMoney, progress, todayCount };
+    };
+
+    // --- РЕНДЕР ---
+    const render = () => {
+      if (!state) return;
+
+      const today = getTodayISO();
+      const stats = computeStats();
+      const planned = getPlannedForToday();
+      const actual = stats.todayCount;
+      lastRenderDate = today; // запоминаем дату последней отрисовки
+      const left = Math.max(0, planned - actual);
+
+      // 1. Глобальный таймер (внизу)
+      const deadlineISO = isValidISODate(state.settings.deadline)
+        ? state.settings.deadline
+        : addDays(getTodayISO(), 60);
+      const deadlineDate = new Date(deadlineISO + 'T23:59:59');
+      const now = new Date();
+      let diff = deadlineDate - now;
+      if (diff <= 0) {
+        $('globalTimer').textContent = "Дедлайн!";
+      } else {
+        const d = Math.floor(diff / 86400000);
+        const h = Math.floor((diff % 86400000) / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        $('globalTimer').textContent = `${d} д ${h} ч ${m} мин`;
+      }
+
+      // 2. Блок Сегодня
+      $('todayLimit').textContent = planned;
+      $('todayActual').textContent = actual;
+      $('todayLeft').textContent = left;
+      // План на завтра
+      const tomorrow = addDays(today, 1);
+      const tomorrowLimit = getPlannedForDate(tomorrow);
+
+      $('tomorrowPlan').textContent = `Завтра по плану: ${tomorrowLimit} шт.`;
+
+      // 3. Копилка
+      $('savedToday').textContent = Math.round(stats.savedToday).toLocaleString('ru-RU') + ' ₽';
+      $('savedTotal').textContent = Math.round(stats.savedTotal).toLocaleString('ru-RU') + ' ₽';
+      $('progress').textContent = stats.progress + '%';
+      // Статистика силы воли
+      const wp = state.willpower || { totalStrength: 0, totalWeakness: 0, daily: {} };
+      const todayWp = wp.daily[today] || { strength: 0, weakness: 0 };
+
+      const formatTime = (totalMins) => {
+        const n = Number(totalMins) || 0;
+        if (n < 60) return n + ' мин';
+        const h = Math.floor(n / 60);
+        const m = n % 60;
+        return `${h} ч ${m} мин`;
+      };
+
+      $('strengthToday').textContent = formatTime(todayWp.strength);
+      $('strengthTotal').textContent = 'Всего: ' + formatTime(wp.totalStrength);
+
+      $('weaknessToday').textContent = formatTime(todayWp.weakness);
+      $('weaknessTotal').textContent = 'Всего: ' + formatTime(wp.totalWeakness);
+
+      // Плашка-напоминание о вчерашнем дне
+      renderMissedDayBanner();
+
+      // 4. Логика таймера до сигареты
+      $('addCigBtn').disabled = false;
+      if (left <= 0) {
+        $('cigTimerText').textContent = "Лимит исчерпан!";
+        $('addCigBtn').textContent = "Сверх лимита (+1)";
+        $('addCigBtn').classList.remove('ready');
+        if (timerInterval) clearInterval(timerInterval);
+      } else {
+        $('addCigBtn').textContent = "Покурить";
+
+        const nowDate = new Date();
+        const activeHours = getActiveHoursForDate(nowDate);
+        const hour = nowDate.getHours();
+
+        // Ночью таймер не показываем
+        if (!isTimeActive(activeHours)) {
+          $('cigTimerText').textContent = "Ночь";
+          if (timerInterval) clearInterval(timerInterval);
+        }
+        // Днем проверяем, есть ли сохраненный таймер
+        else if (state.timerEndTime) {
+          timerEndTime = state.timerEndTime;
+          startTimerDisplay();
+        } else {
+          if (timerInterval) clearInterval(timerInterval);
+          if (actual === 0) {
+            $('cigTimerText').textContent = "Готов";
+          } else {
+            $('cigTimerText').textContent = "Можно курить!";
+          }
+        }
+      }
+    };
+
+    const renderChart = () => {
+      const chartContainer = $('planChart');
+      if (!chartContainer || !state) return;
+
+      chartContainer.innerHTML = '';
+
+      const today = getTodayISO();
+      const startISO = isValidISODate(state.settings.startDate) ? state.settings.startDate : today;
+      const deadlineISO = isValidISODate(state.settings.deadline) ? state.settings.deadline : addDays(startISO, 60);
+      const todayPassed = diffDays(startISO, today);
+
+      // Разбиваем диапазон от startDate до deadline по календарным месяцам
+      const months = [];
+      let cursor = new Date(startISO + 'T12:00:00');
+      cursor.setDate(1); // начало месяца старта
+      const endDate = new Date(deadlineISO + 'T12:00:00');
+
+      while (cursor <= endDate) {
+        const y = cursor.getFullYear();
+        const m = cursor.getMonth();
+        const monthKey = `${y}-${String(m + 1).padStart(2, '0')}`;
+        const lastDay = new Date(y, m + 1, 0).getDate();
+
+        const days = [];
+        for (let day = 1; day <= lastDay; day++) {
+          const iso = `${monthKey}-${String(day).padStart(2, '0')}`;
+          if (iso < startISO || iso > deadlineISO) continue;
+          days.push(iso);
+        }
+        if (days.length) {
+          months.push({
+            key: monthKey,
+            title: cursor.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' }),
+            days
+          });
+        }
+
+        cursor.setMonth(cursor.getMonth() + 1);
+      }
+
+      // Находим максимум плана для масштаба
+      let maxVal = 1;
+      months.forEach(month => {
+        month.days.forEach(d => {
+          const planned = getPlannedForDate(d);
+          if (planned > maxVal) maxVal = planned;
+        });
+      });
+
+      months.forEach(month => {
+        const monthEl = document.createElement('div');
+        monthEl.className = 'chart-month';
+
+        const titleEl = document.createElement('div');
+        titleEl.className = 'chart-month-title';
+        titleEl.textContent = month.title;
+        titleEl.style.width = '100%';
+        titleEl.style.boxSizing = 'border-box';
+        monthEl.appendChild(titleEl);
+
+        const barsEl = document.createElement('div');
+        barsEl.className = 'chart-month-bars';
+
+        month.days.forEach(d => {
+          const passed = diffDays(startISO, d);
+          const planned = getPlannedForDate(d);
+
+          const actual = state.smoked[d]?.length || 0;
+          const isToday = d === today;
+          const isPast = passed < todayPassed;
+
+          const hPlan = maxVal > 0 ? (planned / maxVal) * 100 : 0;
+          const hActual = maxVal > 0 ? (actual / maxVal) * 100 : 0;
+
+          let barColor = 'rgba(255,255,255,0.2)';
+          if (isToday) barColor = 'var(--accent)';
+          else if (isPast) barColor = 'rgba(76, 175, 80, 0.6)';
+
+          const dayNumber = d.split('-')[2];
+          const notSmoked = Math.max(0, planned - actual);
+
+          const col = document.createElement('div');
+          col.style.cssText = `width: 22px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%;`;
+          if (isToday) col.dataset.today = '1';
+
+          const showNumbers = passed >= 0;
+          const numFontSize = '9px';
+
+          col.innerHTML = `
+            <div style="flex: 1; display: flex; align-items: flex-end; width: 100%; position: relative; margin-bottom: 2px;">
+              <div style="width: 100%; height: ${hPlan}%; background: ${barColor}; border-radius: 3px 3px 0 0; position: relative; overflow: hidden; transition: height 0.3s;">
+                ${hActual > 0 ? `<div style="position: absolute; bottom: 0; left: 0; right: 0; height: ${(hActual / (hPlan || 1)) * 100}%; background: var(--danger); border-radius: 3px 3px 0 0; opacity: 0.8;"></div>` : ''}
+                ${showNumbers ? `<div style="position: absolute; top: 2px; left: 0; right: 0; text-align: center; font-size: ${numFontSize}; color: #fff; font-weight: 700; line-height: 1; text-shadow: 0 1px 2px rgba(0,0,0,0.9);">${actual}</div>` : ''}
+                ${showNumbers ? `<div style="position: absolute; bottom: 2px; left: 0; right: 0; text-align: center; font-size: ${numFontSize}; color: #fff; font-weight: 700; line-height: 1; text-shadow: 0 1px 2px rgba(0,0,0,0.9);">${notSmoked}</div>` : ''}
+              </div>
+            </div>
+            <div style="font-size: 9px; color: ${isToday ? 'var(--text)' : 'var(--muted)'}; font-weight: ${isToday ? '700' : '400'}; line-height: 1;">${dayNumber}</div>
+          `;
+
+          barsEl.appendChild(col);
+        });
+
+        monthEl.appendChild(barsEl);
+        chartContainer.appendChild(monthEl);
+      });
+
+      // Автопрокрутка к сегодняшнему дню + установка заголовка
+      requestAnimationFrame(() => {
+        scrollChartToToday();
+        setTimeout(updateStickyMonthTitle, 50);
+      });
+    };
+
+    // Добор «живой» силы после возврата на вкладку или смены суток.
+    // Начисляются только минуты внутри рабочих часов и только один раз
+    // (метка прогресса — state.liveStrengthCreditedUntil).
+    const checkAndCatchUpTimer = () => {
+      if (!state || !state.timerEndTime) return;
+      // creditLiveWaitMinutes сам пишет точечно (increment) — общий saveData не нужен
+      const mins = creditLiveWaitMinutes(Date.now());
+      if (mins > 0) {
+        showToast(`Сила за ожидание: +${mins} мин`, 'good');
+      }
+    };
+
+    const startTimerDisplay = () => {
+      if (timerInterval) clearInterval(timerInterval);
+
+      const today = getTodayISO();
+      if (state && !state.willpower.daily[today]) {
+        state.willpower.daily[today] = { strength: 0, weakness: 0 };
+      }
+
+      timerInterval = setInterval(() => {
+        const now = Date.now();
+        const diff = timerEndTime - now;
+
+        if (diff <= 0) {
+          clearInterval(timerInterval);
+
+          // Проверяем, активные ли сейчас часы для этой даты
+          const nowDate = new Date();
+          const activeHours = getActiveHoursForDate(nowDate);
+          const hourNow = nowDate.getHours();
+          const isActiveNow = isTimeActive(activeHours);
+
+          if (isActiveNow) {
+            $('cigTimerText').textContent = "🔥 Можно курить!";
+            $('addCigBtn').classList.add('ready');
+
+            // Проверяем, пиликали ли мы уже для этого таймера
+            if (window.lastNotifiedTimer !== timerEndTime) {
+              window.lastNotifiedTimer = timerEndTime;
+
+              const audio = $('notifSound');
+              if (audio) { audio.currentTime = 0; audio.play().catch(e => { }); }
+              if ('Notification' in window && Notification.permission === 'granted') {
+                const title = 'Таймер завершён';
+                const opts = { body: 'Следующий перерыв доступен', icon: '/icon-192.png' };
+                navigator.serviceWorker?.ready.then(r => r.showNotification(title, opts)).catch(() => new Notification(title, opts));
+              }
+            }
+          } else {
+
+            $('cigTimerText').textContent = "Ночь";
+            $('addCigBtn').classList.remove('ready');
+          }
+
+          // НЕ обнуляем таймер и не начисляем силу здесь.
+          // Ждем, пока пользователь нажмет "Покурить", чтобы начислить силу 
+          // за все время ожидания после окончания таймера.
+
+          return;
+        }
+
+        const mins = Math.floor(diff / 60000);
+        const secs = Math.floor((diff % 60000) / 1000);
+        $('cigTimerText').textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
+        $('addCigBtn').classList.remove('ready');
+      }, 1000);
+    };
+
+    // --- ДЕЙСТВИЯ ---
+    const recordSmoke = (delta = 1) => {
+      const today = getTodayISO();
+      if (!state.smoked[today]) state.smoked[today] = [];
+
+      if (delta > 0) {
+        const nowTime = Date.now();
+        const hour = new Date().getHours();
+
+        // Гарантируем наличие daily-записи на сегодня
+        if (!state.willpower.daily[today]) {
+          state.willpower.daily[today] = { strength: 0, weakness: 0 };
+        }
+
+        const nowDate = new Date();
+        const activeHours = getActiveHoursForDate(nowDate);
+        const hadTimer = typeof state.timerEndTime === 'number' && state.timerEndTime > 0;
+        const isActiveHours = isTimeActive(activeHours);
+
+        // Сбрасываем устаревшую запись, чтобы undo не откатил чужие минуты
+        state.lastWillpowerOp = null;
+
+        // 1. Добираем «живую» силу за истёкший таймер — только минуты в рабочих часах.
+        //    Начисляется лишь то, что ещё не учтено (метка liveStrengthCreditedUntil)
+        let creditedMins = 0;
+        let creditedMinsDate = today;
+        if (hadTimer && state.timerEndTime <= nowTime) {
+          creditedMins = creditLiveWaitMinutes(nowTime, { toast: true, save: false });
+          creditedMinsDate = isValidISODate(state.liveCreditedDate) ? state.liveCreditedDate : today;
+        }
+
+        // 2. Покурили раньше таймера — слабость
+        let weakMins = 0;
+        if (isActiveHours && hadTimer) {
+          const diffMs = state.timerEndTime - nowTime;
+
+          if (diffMs > 0) {
+            const mins = Math.round(diffMs / 60000);
+            if (mins > 0) {
+              weakMins = mins;
+              state.willpower.totalWeakness += mins;
+              state.willpower.daily[today].weakness += mins;
+              state.lastWillpowerOp = { type: 'weakness', mins, date: today, smokeTs: nowTime };
+              showToast(`Слабость: -${mins} мин`, 'bad');
+            }
+          }
+        }
+
+        // 3. Запоминаем всю «живую» силу интервала — undo откатит её целиком
+        const liveMins = Number(state.liveCreditedMinutes) || 0;
+        state.lastLiveOp = liveMins > 0
+          ? { mins: liveMins, date: isValidISODate(state.liveCreditedDate) ? state.liveCreditedDate : today }
+          : null;
+
+        // СОХРАНЯЕМ ПРЕДЫДУЩИЙ ТАЙМЕР (на случай отмены)
+        state.prevTimerEndTime = state.timerEndTime;
+
+        // Записываем сигарету (один раз!)
+        state.smoked[today].push(nowTime);
+
+        // --- ПРОГРЕССИВНЫЙ ТАЙМЕР (рабочие часы + ночь) ---
+
+        // СОХРАНЯЕМ СТАРОЕ ВРЕМЯ ТАЙМЕРА ДЛЯ РАСЧЕТА СИЛЫ
+        state.lastTimerEndTime = state.timerEndTime;
+
+        // Ночью таймер ставится не на ближайшие минуты ночи,
+        // а внутрь сегодняшнего рабочего окна (начало часов + первый интервал)
+        state.timerEndTime = computeNextTimerEnd(new Date());
+        timerEndTime = state.timerEndTime;
+
+        // Новый таймер — «живой» учёт силы начинается с чистого листа
+        state.liveStrengthCreditedUntil = timerEndTime;
+        state.liveCreditedMinutes = 0;
+        state.liveCreditedDate = timerEndTime ? today : null;
+
+        // Точечная запись: в массив smoked добавляется ТОЛЬКО новый таймстамп.
+        // Весь state / smoked / settings не отправляем — иначе устройство
+        // в офлайне затрёт записи, сделанные с другого устройства.
+        const smokePatch = {
+          [`smoked.${today}`]: arrayUnion(nowTime),
+          timerEndTime: state.timerEndTime ?? null,
+          prevTimerEndTime: state.prevTimerEndTime ?? null,
+          lastTimerEndTime: state.lastTimerEndTime ?? null,
+          liveStrengthCreditedUntil: state.liveStrengthCreditedUntil ?? null,
+          liveCreditedMinutes: 0,
+          liveCreditedDate: state.liveCreditedDate ?? null,
+          lastWillpowerOp: state.lastWillpowerOp || null,
+          lastLiveOp: state.lastLiveOp || null
+        };
+        if (creditedMins > 0) {
+          smokePatch['willpower.totalStrength'] = increment(creditedMins);
+          smokePatch[`willpower.daily.${creditedMinsDate}.strength`] = increment(creditedMins);
+        }
+        if (weakMins > 0) {
+          smokePatch['willpower.totalWeakness'] = increment(weakMins);
+          smokePatch[`willpower.daily.${today}.weakness`] = increment(weakMins);
+        }
+        patchUserDoc(smokePatch);
+      } else {
+        if (state.smoked[today].length > 0) {
+          // Удаляем конкретный последний таймстамп (массив целиком не трогаем)
+          const lastTs = state.smoked[today].pop();
+          const undoPatch = {};
+
+          // ОТКАТЫВАЕМ СИЛУ/СЛАБОСТЬ
+          // 1) Всю «живую» силу, начисленную за интервал ожидания перед этой сигаретой
+          const liveRollback = rollbackLiveStrength();
+          let undoneOp = null;
+
+          // 2) Слабость/силу от последнего клика
+          if (state.lastWillpowerOp && state.lastWillpowerOp.date === today) {
+            const op = state.lastWillpowerOp;
+            if (!state.willpower.daily[today]) {
+              state.willpower.daily[today] = { strength: 0, weakness: 0 };
+            }
+            if (op.type === 'weakness') {
+              state.willpower.totalWeakness = Math.max(0, state.willpower.totalWeakness - op.mins);
+              state.willpower.daily[today].weakness = Math.max(0, state.willpower.daily[today].weakness - op.mins);
+            } else if (op.type === 'strength') {
+              state.willpower.totalStrength = Math.max(0, state.willpower.totalStrength - op.mins);
+              state.willpower.daily[today].strength = Math.max(0, state.willpower.daily[today].strength - op.mins);
+            }
+            state.lastWillpowerOp = null;
+            undoneOp = op;
+            showToast('Откат статистики воли', 'warn');
+          }
+
+          // ВОССТАНАВЛИВАЕМ ПРЕДЫДУЩИЙ ТАЙМЕР
+          if (state.prevTimerEndTime !== undefined && state.prevTimerEndTime !== null) {
+            state.timerEndTime = state.prevTimerEndTime;
+            state.prevTimerEndTime = null;
+          } else {
+            state.timerEndTime = null;
+          }
+
+          if (timerInterval) clearInterval(timerInterval);
+
+          if (state.smoked[today].length === 0) {
+            state.timerEndTime = null;
+          }
+
+          // Откаченные минуты не должны начислиться повторно — метка = «сейчас»
+          state.liveStrengthCreditedUntil = state.timerEndTime ? Date.now() : null;
+          state.liveCreditedMinutes = 0;
+          state.liveCreditedDate = null;
+
+          if (state.timerEndTime && state.timerEndTime > Date.now()) {
+            timerEndTime = state.timerEndTime;
+            startTimerDisplay();
+          } else if (state.timerEndTime) {
+            $('cigTimerText').textContent = "🔥 Можно курить!";
+          } else {
+            $('cigTimerText').textContent = "Готов";
+          }
+
+          // Точечный откат: убираем конкретный таймстамп из массива и
+          // вычитаем только те минуты, что начислил этот же клик
+          if (lastTs !== undefined && lastTs !== null) {
+            undoPatch[`smoked.${today}`] = arrayRemove(lastTs);
+          }
+          undoPatch.timerEndTime = state.timerEndTime ?? null;
+          undoPatch.prevTimerEndTime = null;
+          undoPatch.liveStrengthCreditedUntil = state.liveStrengthCreditedUntil ?? null;
+          undoPatch.liveCreditedMinutes = 0;
+          undoPatch.liveCreditedDate = null;
+          undoPatch.lastWillpowerOp = null;
+          undoPatch.lastLiveOp = null;
+          if (liveRollback && liveRollback.mins > 0) {
+            undoPatch['willpower.totalStrength'] = increment(-liveRollback.mins);
+            undoPatch[`willpower.daily.${liveRollback.date}.strength`] = increment(-liveRollback.mins);
+          }
+          if (undoneOp) {
+            const field = undoneOp.type === 'weakness' ? 'weakness' : 'strength';
+            const totalField = field === 'weakness' ? 'totalWeakness' : 'totalStrength';
+            const negMins = -Math.abs(Number(undoneOp.mins) || 0);
+            if (negMins < 0) {
+              undoPatch[`willpower.${totalField}`] = increment(negMins);
+              undoPatch[`willpower.daily.${today}.${field}`] = increment(negMins);
+            }
+          }
+          patchUserDoc(undoPatch);
+        }
+      }
+
+      render();
+      renderChart();
+      if (navigator.vibrate) navigator.vibrate(50);
+    };
+
+    // --- РЕЖИМ «ОТЛОЖИТЬ ПЕРЕКУР» ---
+    const CRAVING_STEP_MS = 5 * 60000; // шаг кнопки «+5 мин»
+    let cravingEnd = null;
+    let cravingInterval = null;
+    let cravingDurationMin = 5;        // столько минут зачтётся в силу воли
+
+    // Звук уведомления играем, если браузер не блокирует воспроизведение
+    const playNotifSound = () => {
+      const audio = $('notifSound');
+      if (!audio) return;
+      try {
+        audio.currentTime = 0;
+        const p = audio.play();
+        if (p && typeof p.catch === 'function') p.catch(() => { });
+      } catch (e) {
+        console.warn('Звук заблокирован браузером:', e);
+      }
+    };
+
+    const renderCravingDisplay = () => {
+      if (!cravingEnd) return;
+      const totalSec = Math.max(0, Math.ceil((cravingEnd - Date.now()) / 1000));
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      const timerEl = $('cravingTimer');
+      if (timerEl) timerEl.textContent = `${mins}:${String(secs).padStart(2, '0')}`;
+      // Под таймером сразу видно, сколько минут упадёт в силу воли
+      const rewardEl = $('cravingReward');
+      if (rewardEl) rewardEl.textContent = `В силу воли: +${cravingDurationMin} мин`;
+    };
+
+    const stopCravingTicker = () => {
+      if (cravingInterval) {
+        clearInterval(cravingInterval);
+        cravingInterval = null;
+      }
+    };
+
+    const hideCravingModal = () => {
+      stopCravingTicker();
+      cravingEnd = null;
+      cravingDurationMin = 5;
+      const modal = $('cravingModal');
+      if (modal) modal.classList.add('hidden');
+    };
+
+    // Награда за отложенный перекур: ровно cravingDurationMin минут силы + сдвиг таймера
+    const completeCraving = () => {
+      if (!cravingEnd || !state) return;
+      const rewardMins = Math.max(1, Math.round(cravingDurationMin));
+      hideCravingModal();
+
+      const today = getTodayISO();
+      if (!state.willpower) state.willpower = { totalStrength: 0, totalWeakness: 0, daily: {} };
+      if (!state.willpower.daily) state.willpower.daily = {};
+      if (!state.willpower.daily[today]) state.willpower.daily[today] = { strength: 0, weakness: 0 };
+
+      state.willpower.totalStrength += rewardMins;
+      state.willpower.daily[today].strength += rewardMins;
+
+      // Точечная запись: только инкремент силы (+ сдвиг таймера, если он активен)
+      const cravingPatch = {
+        'willpower.totalStrength': increment(rewardMins),
+        [`willpower.daily.${today}.strength`]: increment(rewardMins),
+        timerEndTime: state.timerEndTime ?? null,
+        liveStrengthCreditedUntil: state.liveStrengthCreditedUntil ?? null
+      };
+
+      // Если таймер следующей сигареты активен — сдвигаем его на всё время перекура
+      if (typeof state.timerEndTime === 'number' && state.timerEndTime > Date.now()) {
+        state.timerEndTime += rewardMins * 60000;
+        timerEndTime = state.timerEndTime;
+        // «Живой» учёт силы начинается от нового конца таймера
+        state.liveStrengthCreditedUntil = state.timerEndTime;
+        cravingPatch.timerEndTime = state.timerEndTime;
+        cravingPatch.liveStrengthCreditedUntil = state.liveStrengthCreditedUntil;
+      }
+
+      playNotifSound();
+      if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
+      patchUserDoc(cravingPatch);
+      render();
+      renderChart();
+      showToast(`Перекур отложен: +${rewardMins} мин силы 💪`, 'good');
+    };
+
+    const tickCraving = () => {
+      if (!cravingEnd) return;
+      if (Date.now() >= cravingEnd) {
+        completeCraving();
+        return;
+      }
+      renderCravingDisplay();
+    };
+
+    // Старт обратного отсчёта строго от Date.now(): базовые 5 минут
+    const startCraving = () => {
+      if (!state) {
+        showToast('Данные ещё загружаются', 'bad');
+        return;
+      }
+      cravingDurationMin = 5;
+      cravingEnd = Date.now() + cravingDurationMin * 60000;
+      const modal = $('cravingModal');
+      if (modal) modal.classList.remove('hidden');
+      renderCravingDisplay();
+      stopCravingTicker();
+      cravingInterval = setInterval(tickCraving, 1000);
+      if (navigator.vibrate) navigator.vibrate(30);
+    };
+
+    // Кнопка «+5 мин»: продлеваем и текущий остаток, и награду в силе воли
+    const extendCraving = () => {
+      if (!cravingEnd) return;
+      cravingEnd += CRAVING_STEP_MS;
+      cravingDurationMin += 5;
+      renderCravingDisplay(); // сразу обновляем таймер на ходу
+      if (navigator.vibrate) navigator.vibrate(20);
+    };
+
+    const cancelCraving = () => {
+      if (!cravingEnd) return;
+      hideCravingModal();
+      showToast('Отменили перекур — попробуй ещё раз', 'warn');
+    };
+
+    // --- НАПОМИНАНИЕ О ПРОПУЩЕННЫХ ДНЯХ ---
+    const hideMissedDayBanner = () => {
+      const banner = $('missedDayBanner');
+      if (banner) banner.classList.add('hidden');
+    };
+
+    const renderMissedDayBanner = () => {
+      const banner = $('missedDayBanner');
+      if (!banner || !state || !state.settings) return;
+
+      const yesterday = addDays(getTodayISO(), -1);
+      const startDate = state.settings.startDate || yesterday;
+      const hasKey = !!state.smoked && Object.prototype.hasOwnProperty.call(state.smoked, yesterday);
+      const count = hasKey && Array.isArray(state.smoked[yesterday]) ? state.smoked[yesterday].length : 0;
+      const acked = !!(state.missedDayAck && state.missedDayAck[yesterday]);
+
+      // Спрашиваем только про вчерашний день внутри периода плана и только один раз
+      const shouldShow = yesterday >= startDate && (!hasKey || count === 0) && !acked;
+      banner.classList.toggle('hidden', !shouldShow);
+
+      const textEl = $('missedDayText');
+      if (textEl) textEl.textContent = 'Вчера не было записей. День прошёл без сигарет?';
+    };
+
+    // «Да, 0 сигарет» — фиксируем вчерашний день как день без сигарет
+    const confirmMissedDayZero = () => {
+      if (!state) return;
+      const yesterday = addDays(getTodayISO(), -1);
+      // ВАЖНО: smoked[yesterday] = [] не пишем — иначе затрём реальные записи,
+      // сделанные на другом устройстве. Пустой/отсутствующий день и так = 0.
+      // Отметка, чтобы вопрос не возвращался после перезагрузки
+      if (!state.missedDayAck) state.missedDayAck = {};
+      state.missedDayAck[yesterday] = true;
+
+      // Точечная запись: только подтверждение вчерашнего дня
+      patchUserDoc({ [`missedDayAck.${yesterday}`]: true });
+      hideMissedDayBanner();
+      render();
+      renderChart();
+      showToast('Записали: вчера 0 сигарет', 'good');
+    };
+
+    // Границы даты для «Добавить задним числом»: от даты старта до сегодня включительно
+    const syncBackfillDateBounds = (forceDate = null) => {
+      const dateInput = $('backfillDate');
+      if (!dateInput || !state) return;
+
+      // Сегодня тоже доступно: забытую ночную/утреннюю сигарету можно дописать сразу
+      const maxISO = getTodayISO();
+      const startISO = isValidISODate(state.settings?.startDate)
+        ? state.settings.startDate
+        : maxISO;
+
+      dateInput.min = startISO;
+      dateInput.max = maxISO;
+
+      // Целевая дата: явно заданная или текущая в поле
+      const wanted = isValidISODate(forceDate) ? forceDate : dateInput.value;
+      // Вне диапазона (или пусто) — ставим сегодняшний день
+      if (!wanted || wanted < startISO || wanted > maxISO) {
+        dateInput.value = maxISO;
+      } else {
+        dateInput.value = wanted;
+      }
+    };
+
+    // --- МОДАЛКА НАСТРОЕК ---
+    const openSettingsModal = () => {
+      const modal = $('settingsModal');
+      if (!modal) return;
+
+      if (state) {
+        $('setPrice').value = getPackPrice();
+        $('setBaseline').value = Number(state.settings?.baseline) || 20;
+        $('setDeadline').value = isValidISODate(state.settings?.deadline)
+          ? state.settings.deadline
+          : addDays(getTodayISO(), 60);
+        $('startDateInput').value = isValidISODate(state.settings?.startDate)
+          ? state.settings.startDate
+          : getTodayISO();
+        renderScheduleInputs();
+        syncBackfillDateBounds();
+      }
+
+      modal.classList.remove('hidden');
+    };
+
+    const closeSettingsModal = () => {
+      const modal = $('settingsModal');
+      if (modal) modal.classList.add('hidden');
+    };
+
+    // «Указать» — открываем настройки и фокусируем поле добавления задним числом
+    const openBackfillForYesterday = () => {
+      openSettingsModal();
+
+      const dateInput = $('backfillDate');
+      if (dateInput) syncBackfillDateBounds(addDays(getTodayISO(), -1));
+
+      const countInput = $('backfillCount');
+      if (countInput) countInput.value = '';
+
+      if (dateInput) {
+        dateInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        dateInput.focus();
+      }
+    };
+
+    // --- БЫСТРЫЕ ДЕЙСТВИЯ PWA (?action=smoke / ?action=craving) ---
+    let pwaActionHandled = false;
+
+    const clearPwaAction = () => {
+      if (location.search) {
+        history.replaceState(null, '', location.pathname + location.hash);
+      }
+    };
+
+    const handlePwaAction = () => {
+      if (pwaActionHandled || !state) return;
+      const action = new URLSearchParams(location.search).get('action');
+      if (!action) return;
+      pwaActionHandled = true;
+
+      if (action === 'craving') {
+        startCraving();
+      } else if (action === 'smoke') {
+        if (confirm('Записать +1 сигарету?')) {
+          recordSmoke(1);
+        }
+      }
+      clearPwaAction();
+    };
+
+    // --- СИНХРОНИЗАЦИЯ ---
+    // Точечная запись в документ пользователя: уходят ТОЛЬКО переданные поля.
+    // state целиком никогда не отправляем — иначе устройство в офлайне затрёт
+    // изменения, сделанные с другого устройства.
+    const patchUserDoc = (data) => {
+      if (!userUid) return Promise.resolve();
+      // До первого снапшота локальный state ещё не сверен с сервером — не пишем
+      if (!hasLoadedSnapshot) return Promise.resolve();
+      const ref = doc(db, "users", userUid);
+      return updateDoc(ref, data).catch(e => {
+        // Документа ещё нет (первый вход) — создаём слиянием только этих полей
+        console.warn("Patch failed, fallback to setDoc merge:", e && e.code ? e.code : e);
+        return setDoc(ref, data, { merge: true });
+      }).catch(e => console.error("Patch error:", e));
+    };
+
+    // Единственное место с записью всего объекта: первичное создание документа
+    // нового пользователя (когда документа в Firestore ещё нет)
+    const createUserDoc = () => {
+      if (userUid && state) {
+        setDoc(doc(db, "users", userUid), state, { merge: true })
+          .catch(e => console.error("Create error:", e));
+      }
+    };
+
+    // --- ИНИЦИАЛИЗАЦИЯ АВТОРИЗАЦИИ ---
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        userUid = user.uid;
+        $('authScreen').classList.add('hidden');
+        $('mainApp').classList.remove('hidden');
+
+        $('userName').textContent = user.displayName?.split(' ')[0] || 'Пользователь';
+        if (user.photoURL) {
+          $('userAvatar').src = user.photoURL;
+          $('userAvatar').style.display = 'block';
+        }
+
+        // Загружаем данные (сначала снимаем предыдущую подписку, чтобы не плодить слушателей)
+        detachSnapshot();
+        hasLoadedSnapshot = false; // ждём первый снапшот этого пользователя
+        unsubscribeSnapshot = onSnapshot(doc(db, "users", user.uid), (docSnap) => {
+          // Локальное эхо собственных записей игнорируем: локальный UI уже обновлён
+          // оптимистично, а серверную версию применим следующим снапшотом.
+          // Иначе ещё не доехавшая запись затирала бы чужие данные.
+          if (hasLoadedSnapshot && docSnap.metadata.hasPendingWrites) return;
+          // Первый снапшот получен — только после него разрешены фоновые авто-записи
+          hasLoadedSnapshot = true;
+
+          if (docSnap.exists()) {
+            state = docSnap.data();
+
+            // ЗАЩИТА ОТ СТАРЫХ ДАННЫХ:
+            // Если дат нет или они битые ('' / NaN), ставим дефолтные
+            if (!state.settings || !isValidISODate(state.settings.startDate) || !isValidISODate(state.settings.deadline)) {
+              state.settings = {
+                price: DEFAULT_PACK_PRICE,
+                baseline: 20,
+                startDate: getTodayISO(),
+                deadline: addDays(getTodayISO(), 60)
+              };
+            }
+            // Единая цена пачки по умолчанию (0 не подменяем)
+            if (state.settings.price === null || state.settings.price === undefined || Number.isNaN(Number(state.settings.price))) {
+              state.settings.price = DEFAULT_PACK_PRICE;
+            }
+            // ЗАЩИТА ДЛЯ РАСПИСАНИЯ (старые данные)
+            if (!state.settings.schedule) {
+              state.settings.schedule = {
+                0: { start: 6, end: 23 },
+                1: { start: 6, end: 23 },
+                2: { start: 6, end: 23 },
+                3: { start: 6, end: 23 },
+                4: { start: 6, end: 23 },
+                5: { start: 6, end: 23 },
+                6: { start: 6, end: 23 }
+              };
+            }
+            if (!state.smoked) state.smoked = {};
+            if (state.timerEndTime === undefined) state.timerEndTime = null;
+            // ДОБАВЛЕНО: защита для статистики воли
+            if (!state.willpower) state.willpower = { totalStrength: 0, totalWeakness: 0, daily: {} };
+            if (state.lastWillpowerOp === undefined) state.lastWillpowerOp = null;
+            // Метка «живого» учёта силы за ожидание (защита от повторного начисления)
+            if (state.liveStrengthCreditedUntil === undefined) state.liveStrengthCreditedUntil = null;
+            if (state.liveCreditedMinutes === undefined) state.liveCreditedMinutes = 0;
+            if (state.liveCreditedDate === undefined) state.liveCreditedDate = null;
+            if (state.lastLiveOp === undefined) state.lastLiveOp = null;
+            if (!state.missedDayAck) state.missedDayAck = {};
+
+            // ИСТОРИЯ ЦЕН ПАЧКИ: у старых данных её нет — инициализируем записью
+            // на дату старта с текущей ценой, чтобы прошлая история не поменялась
+            const hadPriceHistory = !!(state.priceHistory
+              && typeof state.priceHistory === 'object'
+              && !Array.isArray(state.priceHistory)
+              && Object.keys(state.priceHistory).length);
+            ensurePriceHistory();
+            // Миграция истории цен — точечно, только поле priceHistory
+            if (!hadPriceHistory) patchUserDoc({ priceHistory: state.priceHistory });
+
+          } else {
+            // Если новый пользователь — создаем дефолт
+            state = {
+              settings: { price: DEFAULT_PACK_PRICE, baseline: 20, startDate: getTodayISO(), deadline: addDays(getTodayISO(), 60) },
+              // История цен пачки: стартуем с текущей цены на дату старта
+              priceHistory: { [getTodayISO()]: DEFAULT_PACK_PRICE },
+              smoked: {},
+              timerEndTime: null,
+              // ДОБАВЛЕНО: изначальная статистика воли
+              willpower: { totalStrength: 0, totalWeakness: 0, daily: {} },
+              liveStrengthCreditedUntil: null,
+              liveCreditedMinutes: 0,
+              liveCreditedDate: null,
+              lastLiveOp: null
+            };
+            // Новый пользователь: единственное место с setDoc(..., { merge: true })
+            createUserDoc();
+          }
+          render();
+          renderChart();
+          // Быстрые действия PWA (?action=smoke / ?action=craving) — только после загрузки данных
+          handlePwaAction();
+          // Проверяем, не истек ли таймер, пока вкладка была закрыта
+          checkAndCatchUpTimer();
+        });
+      } else {
+        // Выход из аккаунта: снимаем подписку и таймер, чтобы не писать в чужой документ
+        detachSnapshot();
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+        lastRenderDate = null;
+        hasLoadedSnapshot = false;
+        userUid = null;
+        state = null;
+        $('authScreen').classList.remove('hidden');
+        $('mainApp').classList.add('hidden');
+      }
+    });
+
+    // --- ОБРАБОТЧИКИ ---
+    $('startLoginBtn').onclick = () => signInWithPopup(auth, provider).catch(e => alert(e.message));
+    // --- ОЧИСТКА ИСТОРИИ (ЖЕСТКАЯ ПРИВЯЗКА) ---
+    // Сброс только статуса силы воли
+    document.getElementById('resetWillpowerBtn').onclick = () => {
+      if (confirm('Обнулить всю статистику силы и слабости?')) {
+        state.willpower = { totalStrength: 0, totalWeakness: 0, daily: {} };
+        state.lastWillpowerOp = null;
+        // Сбрасываем и учёт интервала — откатывать больше нечего
+        state.lastLiveOp = null;
+        state.liveCreditedMinutes = 0;
+        state.liveCreditedDate = null;
+        // Точечная запись: обнуляем только статистику воли и метки интервала
+        patchUserDoc({
+          willpower: { totalStrength: 0, totalWeakness: 0, daily: {} },
+          lastWillpowerOp: null,
+          lastLiveOp: null,
+          liveCreditedMinutes: 0,
+          liveCreditedDate: null
+        });
+        render();
+        showToast('Статистика воли сброшена', 'good');
+      }
+    };
+    // «Всё обнулено»: настройки сохраняем, статистику и таймеры обнуляем
+    const clearBtn = document.getElementById('clearHistoryBtn');
+    if (clearBtn) {
+      clearBtn.onclick = () => {
+        if (!state) return;
+        if (!confirm('Полностью обнулить статистику? Настройки сохранятся, история, воля и таймеры сбросятся.')) return;
+
+        if (!state.settings) state.settings = {};
+        const prevStart = isValidISODate(state.settings.startDate) ? state.settings.startDate : null;
+
+        // 1. Забираем актуальные настройки из формы (пустые поля не затирают прежние значения)
+        const priceVal = parseFloat($('setPrice').value);
+        if (Number.isFinite(priceVal) && priceVal >= 0) state.settings.price = priceVal;
+        else if (!Number.isFinite(Number(state.settings.price))) state.settings.price = DEFAULT_PACK_PRICE;
+
+        const baselineVal = parseInt($('setBaseline').value);
+        if (Number.isFinite(baselineVal) && baselineVal > 0) state.settings.baseline = baselineVal;
+        else if (!(Number(state.settings.baseline) > 0)) state.settings.baseline = 20;
+
+        const deadlineVal = $('setDeadline').value;
+        if (isValidISODate(deadlineVal)) state.settings.deadline = deadlineVal;
+
+        const startVal = $('startDateInput') ? $('startDateInput').value : '';
+        if (isValidISODate(startVal)) state.settings.startDate = startVal;
+        else if (!prevStart) state.settings.startDate = getTodayISO();
+
+        if (!isValidISODate(state.settings.deadline)) {
+          state.settings.deadline = addDays(state.settings.startDate, 60);
+        }
+        // Старт не может быть позже дедлайна
+        if (state.settings.startDate > state.settings.deadline) {
+          state.settings.startDate = (prevStart && prevStart <= state.settings.deadline)
+            ? prevStart
+            : addDays(state.settings.deadline, -60);
+          showToast('Дата старта была позже даты отказа — вернул корректную', 'warn');
+        }
+
+        // Рабочие часы — из отрисованных полей расписания
+        const scheduleInputs = $('scheduleContainer').querySelectorAll('input[type="time"]');
+        if (scheduleInputs.length) {
+          if (!state.settings.schedule) state.settings.schedule = {};
+          scheduleInputs.forEach(input => {
+            const day = input.dataset.day;
+            const type = input.dataset.type;
+            if (!state.settings.schedule[day]) state.settings.schedule[day] = { start: '06:00', end: '23:59' };
+            if (type === 'start') {
+              state.settings.schedule[day].start = input.value || '06:00';
+            } else if (type === 'end') {
+              state.settings.schedule[day].end = input.value || '23:59';
+            }
+          });
+        }
+
+        // 2. Полное обнуление статистики в локальном state
+        state.smoked = {};
+        state.willpower = { totalStrength: 0, totalWeakness: 0, daily: {} };
+        state.missedDayAck = {};
+        state.timerEndTime = null;
+        state.prevTimerEndTime = null;
+        state.lastWillpowerOp = null;
+        state.liveStrengthCreditedUntil = null;
+        state.liveCreditedMinutes = 0;
+        state.liveCreditedDate = null;
+        state.lastLiveOp = null;
+
+        // История цен начинается заново с даты сброса и текущей цены пачки
+        state.priceHistory = {
+          [state.settings.startDate]: Number.isFinite(Number(state.settings.price))
+            ? Number(state.settings.price)
+            : DEFAULT_PACK_PRICE
+        };
+
+        // 3. Сбрасываем локальные переменные таймеров и режима наката
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+        timerEndTime = null;
+        hideCravingModal();
+        lastRenderDate = null;
+
+        // 4. Точечная запись: настройки обновляем, статистику обнуляем,
+        //    служебные поля удаляем через deleteField (документ целиком не перезаписываем)
+        if (userUid) {
+          const resetPayload = {
+            settings: state.settings,
+            priceHistory: state.priceHistory,
+            smoked: {},
+            willpower: { totalStrength: 0, totalWeakness: 0, daily: {} },
+            missedDayAck: {}
+          };
+          updateDoc(doc(db, "users", userUid), {
+            ...resetPayload,
+            timerEndTime: deleteField(),
+            prevTimerEndTime: deleteField(),
+            lastWillpowerOp: deleteField(),
+            liveStrengthCreditedUntil: deleteField(),
+            liveCreditedMinutes: deleteField(),
+            liveCreditedDate: deleteField(),
+            lastLiveOp: deleteField()
+          }).catch(e => {
+            console.error("Reset error, fallback to setDoc:", e);
+            // Документа ещё нет (новый пользователь) — создаём его слиянием
+            return setDoc(doc(db, "users", userUid), resetPayload, { merge: true });
+          }).catch(e => console.error("Reset fallback error:", e));
+        }
+
+        render();
+        renderChart();
+        syncBackfillDateBounds();
+        showToast('Всё обнулено! Начинаем с чистого листа', 'good');
+      };
+    } else {
+      console.log("Кнопка не найдена в HTML!");
+    }
+    $('logoutBtn').onclick = () => {
+      detachSnapshot(); // отписываемся от onSnapshot до выхода из аккаунта
+      signOut(auth).catch(e => console.error('Logout error:', e));
+    };
+
+    $('addCigBtn').onclick = () => recordSmoke(1);
+
+    // --- РЕЖИМ ПЕРЕКУРА И ПЛАШКА ПРОПУЩЕННОГО ДНЯ ---
+    $('cravingBtn').onclick = () => startCraving();
+    $('cravingPlusBtn').onclick = () => extendCraving();
+    $('cravingCancelBtn').onclick = () => cancelCraving();
+    $('missedDayZeroBtn').onclick = () => confirmMissedDayZero();
+    $('missedDayEditBtn').onclick = () => openBackfillForYesterday();
+
+    // Возврат на вкладку: если 5 минут истекли в фоне — сразу завершаем накат
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden || !cravingEnd) return;
+      if (Date.now() >= cravingEnd) {
+        completeCraving();
+      } else {
+        renderCravingDisplay();
+      }
+    });
+    $('undoCigBtn').onclick = () => recordSmoke(-1);
+
+    // Настройки
+    // Отрисовка строк расписания в настройках
+    const renderScheduleInputs = () => {
+      const container = $('scheduleContainer');
+      if (!container || !state) return;
+      container.innerHTML = '';
+      const days = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+
+      // Порядок для отображения: Пн-Вс
+      const displayOrder = [1, 2, 3, 4, 5, 6, 0];
+
+      displayOrder.forEach(dayIndex => {
+        const sch = state.settings.schedule[dayIndex] || { start: '06:00', end: '23:59' };
+        const row = document.createElement('div');
+        row.style.cssText = 'display: flex; align-items: center; gap: 8px;';
+
+        const label = document.createElement('div');
+        label.style.cssText = 'width: 30px; font-size: 13px; font-weight: 600;';
+        label.textContent = days[dayIndex];
+
+        // Совместимость со старыми данными (где были числа 6 и 23)
+        const startStr = typeof sch.start === 'number' ? `${String(sch.start).padStart(2, '0')}:00` : sch.start;
+        const endStr = typeof sch.end === 'number' ? `${String(sch.end).padStart(2, '0')}:59` : sch.end;
+
+        const startInput = document.createElement('input');
+        startInput.type = 'time';
+        startInput.value = startStr;
+        startInput.style.cssText = 'flex: 1; padding: 6px; border-radius: 6px; border: none; font-size: 14px;';
+        startInput.dataset.day = dayIndex;
+        startInput.dataset.type = 'start';
+
+        const endInput = document.createElement('input');
+        endInput.type = 'time';
+        endInput.value = endStr;
+        endInput.style.cssText = 'flex: 1; padding: 6px; border-radius: 6px; border: none; font-size: 14px;';
+        endInput.dataset.day = dayIndex;
+        endInput.dataset.type = 'end';
+
+        row.appendChild(label);
+        row.appendChild(startInput);
+        row.appendChild(endInput);
+        container.appendChild(row);
+      });
+    };
+
+    $('openSettingsBtn').onclick = () => openSettingsModal();
+    $('closeSettingsBtn').onclick = () => closeSettingsModal();
+
+    // Закрытие по клику на тёмный фон модалки
+    $('settingsModal').onclick = (e) => {
+      if (e.target === $('settingsModal')) closeSettingsModal();
+    };
+
+    // Закрытие по клавише Escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const modal = $('settingsModal');
+      if (modal && !modal.classList.contains('hidden')) closeSettingsModal();
+    });
+
+    $('saveSettingsBtn').onclick = () => {
+      if (!state) return;
+      if (!state.settings) state.settings = {};
+
+      // Цена пачки: 0 — валидное значение, поэтому не через ||
+      const prevPrice = getPackPrice();
+      const priceVal = parseFloat($('setPrice').value);
+      const newPrice = Number.isFinite(priceVal) && priceVal >= 0 ? priceVal : DEFAULT_PACK_PRICE;
+      state.settings.price = newPrice;
+
+      const baselineVal = parseInt($('setBaseline').value);
+      state.settings.baseline = Number.isFinite(baselineVal) && baselineVal > 0 ? baselineVal : 20;
+
+      // Защита дат от пустых/невалидных значений: '' и NaN в настройки не попадают
+      const prevDeadline = isValidISODate(state.settings.deadline)
+        ? state.settings.deadline
+        : addDays(getTodayISO(), 60);
+      const deadlineVal = $('setDeadline').value;
+      if (isValidISODate(deadlineVal)) {
+        state.settings.deadline = deadlineVal;
+      } else {
+        state.settings.deadline = prevDeadline;
+        $('setDeadline').value = prevDeadline;
+        showToast('Дата отказа пустая или неверная — оставил прежнюю', 'warn');
+      }
+      // Дата старта: читаем из формы, пустую/битую не сохраняем
+      const startVal = $('startDateInput') ? $('startDateInput').value : '';
+      const prevStart = isValidISODate(state.settings.startDate)
+        ? state.settings.startDate
+        : getTodayISO();
+      const nextStart = isValidISODate(startVal) ? startVal : prevStart;
+
+      if (!isValidISODate(startVal)) {
+        showToast('Дата старта пустая или неверная — оставил прежнюю', 'warn');
+      }
+
+      // Старт не может быть позже даты полного отказа
+      if (nextStart > state.settings.deadline) {
+        if ($('startDateInput')) $('startDateInput').value = prevStart;
+        showToast('Дата старта позже даты отказа — настройки не сохранены', 'bad');
+        return;
+      }
+
+      state.settings.startDate = nextStart;
+      if ($('startDateInput')) $('startDateInput').value = nextStart;
+
+      // История цен: новая цена действует с сегодняшнего дня, прошлые дни
+      // остаются по цене, которая была записана на их дату
+      updatePriceHistory(newPrice, prevPrice, state.settings.startDate);
+
+      // Сохраняем расписание
+      if (!state.settings.schedule) state.settings.schedule = {};
+      const inputs = $('scheduleContainer').querySelectorAll('input[type="time"]');
+      inputs.forEach(input => {
+        const day = input.dataset.day;
+        const type = input.dataset.type;
+        if (!state.settings.schedule[day]) state.settings.schedule[day] = { start: '06:00', end: '23:59' };
+
+        if (type === 'start') {
+          state.settings.schedule[day].start = input.value || '06:00';
+        } else if (type === 'end') {
+          state.settings.schedule[day].end = input.value || '23:59';
+        }
+      });
+
+      // Точечная запись настроек: отправляем только settings и priceHistory,
+      // статистику и smoked другое устройство не затрёт
+      patchUserDoc({
+        settings: state.settings,
+        priceHistory: state.priceHistory
+      });
+      render();
+      renderChart();
+      syncBackfillDateBounds();
+      closeSettingsModal();
+      showToast('Настройки сохранены', 'good');
+    };
+
+    $('backfillBtn').onclick = () => {
+      if (!state) return;
+      const d = $('backfillDate').value;
+      const n = parseInt($('backfillCount').value) || 0;
+      if (!d) return showToast('Укажите дату', 'bad');
+      if (n <= 0) return showToast('Укажите количество', 'bad');
+      if (d > getTodayISO()) return showToast('Дата в будущем', 'bad');
+      if (!state.smoked[d]) state.smoked[d] = [];
+
+      // Добавляем n записей с временем 12:00 указанного дня
+      const baseTs = new Date(d + 'T12:00:00').getTime();
+      const newTimestamps = [];
+      for (let i = 0; i < n; i++) {
+        const ts = baseTs + i * 1000;
+        state.smoked[d].push(ts);
+        newTimestamps.push(ts);
+      }
+
+      // Точечная запись: к массиву дня добавляются только новые таймстампы
+      const backfillPatch = { [`smoked.${d}`]: arrayUnion(...newTimestamps) };
+
+      // Сигарета, дописанная на сегодня, уменьшает остаток лимита —
+      // сразу пересчитываем таймер следующей сигареты этого дня
+      if (d === getTodayISO()) {
+        state.prevTimerEndTime = state.timerEndTime;
+        state.timerEndTime = computeNextTimerEnd(new Date());
+        timerEndTime = state.timerEndTime;
+        state.liveStrengthCreditedUntil = state.timerEndTime;
+        state.liveCreditedMinutes = 0;
+        state.liveCreditedDate = state.timerEndTime ? getTodayISO() : null;
+        backfillPatch.timerEndTime = state.timerEndTime ?? null;
+        backfillPatch.prevTimerEndTime = state.prevTimerEndTime ?? null;
+        backfillPatch.liveStrengthCreditedUntil = state.liveStrengthCreditedUntil ?? null;
+        backfillPatch.liveCreditedMinutes = 0;
+        backfillPatch.liveCreditedDate = state.liveCreditedDate ?? null;
+      }
+
+      patchUserDoc(backfillPatch);
+      render();
+      renderChart();
+      renderMissedDayBanner();
+      showToast(`Добавлено ${n} шт. за ${d}`, 'good');
+      $('backfillCount').value = '';
+    };
+
+    // --- ЛОГИКА КОЛОКОЛЬЧИКА (ЦВЕТ И РАЗРЕШЕНИЯ) ---
+    const updatePushBtnState = () => {
+      const btn = $('pushBtn');
+      if (!btn) return;
+
+      if (!('Notification' in window)) {
+        btn.style.display = 'none'; // Скрываем, если браузер не поддерживает
+        return;
+      }
+
+      if (Notification.permission === 'granted') {
+        btn.style.background = 'var(--accent)'; // Зеленый
+        btn.style.color = '#fff';
+        btn.style.border = 'none';
+        btn.innerHTML = '🔔 Вкл';
+      } else {
+        btn.style.background = 'rgba(255, 255, 255, 0.15)'; // Серый (как было)
+        btn.style.color = 'var(--text)';
+        btn.style.border = 'none';
+        btn.innerHTML = '🔔';
+      }
+    };
+
+    // Вызываем при загрузке
+    updatePushBtnState();
+
+    // Обработчик нажатия
+    $('pushBtn').onclick = () => {
+      if (!('Notification' in window)) return showToast('Нет поддержки уведомлений', 'bad');
+
+      if (Notification.permission === 'granted') {
+        showToast('Уведомления уже включены! 🔔', 'good');
+        const audio = $('notifSound');
+        if (audio) { audio.currentTime = 0; audio.play().catch(e => { }); }
+        return;
+      }
+
+      Notification.requestPermission().then(p => {
+        if (p === 'granted') {
+          showToast('Уведомления включены! 🔔', 'good');
+          updatePushBtnState(); // Красим кнопку в зеленый
+
+          // Проигрываем звук для проверки
+          const audio = $('notifSound');
+          if (audio) { audio.currentTime = 0; audio.play().catch(e => { }); }
+        } else {
+          showToast('Вы отклонили уведомления', 'bad');
+        }
+      });
+    };
+
+    // Вспомогательный тост
+    let toastTimer;
+    const showToast = (msg, type = '') => {
+      const t = $('toast');
+      t.textContent = msg;
+      t.className = 'toast show ' + type;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.className = 'toast ' + type, 2500);
+    };
+
+    // Автопрокрутка графика к сегодняшнему дню
+    const scrollChartToToday = () => {
+      const scrollEl = $('planChartScroll');
+      const todayEl = document.querySelector('#planChart [data-today="1"]');
+      if (!scrollEl || !todayEl) return;
+      // Точный расчёт через getBoundingClientRect: не зависит от offsetParent и вложенности
+      const target = todayEl.getBoundingClientRect().left - scrollEl.getBoundingClientRect().left +
+        scrollEl.scrollLeft - scrollEl.clientWidth / 2 + todayEl.clientWidth / 2;
+      scrollEl.scrollLeft = Math.max(0, target);
+      updateStickyMonthTitle();
+    };
+
+    const updateStickyMonthTitle = () => {
+      const scrollEl = $('planChartScroll');
+      const trackEl = $('planChart');
+      const titleEl = $('chartStickyTitle');
+      if (!scrollEl || !trackEl || !titleEl) return;
+
+      const months = trackEl.querySelectorAll('.chart-month');
+      // Берем координату центра экрана, чтобы месяц менялся, когда 
+      // середина экрана пересекает границу нового месяца
+      const centerX = scrollEl.scrollLeft + scrollEl.clientWidth / 2;
+      let current = null;
+
+      months.forEach(m => {
+        const mLeft = m.offsetLeft - trackEl.offsetLeft;
+        if (mLeft <= centerX) {
+          current = m;
+        }
+      });
+
+      if (current) {
+        const titleNode = current.querySelector('.chart-month-title');
+        if (titleNode && titleNode.textContent) {
+          titleEl.textContent = titleNode.textContent;
+        }
+      }
+    };
+
+    // Обновление sticky-заголовка месяца при прокрутке
+    const chartScrollEl = $('planChartScroll');
+    if (chartScrollEl) {
+      chartScrollEl.addEventListener('scroll', updateStickyMonthTitle, { passive: true });
+    }
+
+    // Повторное центрирование графика на сегодняшний день при изменении размера окна
+    let chartResizeTimer;
+    window.addEventListener('resize', () => {
+      clearTimeout(chartResizeTimer);
+      chartResizeTimer = setTimeout(scrollChartToToday, 150);
+    }, { passive: true });
+
+    // Полный перерасчёт и перерисовка при смене локальных суток (YYYY-MM-DD)
+    const checkDayChange = () => {
+      if (!state) return false;
+      const today = getTodayISO();
+      if (lastRenderDate === today) return false; // день не менялся
+      lastRenderDate = today;
+
+      // Гарантируем запись статистики воли на новый день
+      if (state.willpower && !state.willpower.daily[today]) {
+        state.willpower.daily[today] = { strength: 0, weakness: 0 };
+      }
+
+      checkAndCatchUpTimer();
+      render();
+      renderChart();
+      return true;
+    };
+
+    // Проверка таймера и смены суток при возврате на вкладку (свернули/развернули)
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        // checkDayChange сам делает checkAndCatchUpTimer + render + renderChart
+        if (!checkDayChange()) {
+          checkAndCatchUpTimer();
+          render();
+        }
+      }
+    });
+
+    // Регистрация Service Worker для PWA
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js')
+          .then((reg) => console.log('SW зарегистрирован:', reg.scope))
+          .catch((e) => console.log('SW не зарегистрирован:', e));
+      });
+    }
+
+    // Тик для обновления таймеров каждую минуту (общий) + контроль смены суток
+    setInterval(() => {
+      if (!state) return;
+      // Живой учёт силы за ожидание после таймера — только минуты в рабочих часах
+      creditLiveWaitMinutes(Date.now());
+      if (!checkDayChange()) render();
+    }, 60000);
+
+  </script>
+</body>
+
+</html>
