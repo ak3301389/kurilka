@@ -171,6 +171,13 @@
       margin-bottom: 20px;
     }
 
+    /* ANDROID: отступ верхней шапки от системной «шторки» (часы, батарея).
+       Класс is-android ставится только в native-приложении, поэтому в .exe
+       и в браузере лишнего отступа сверху нет. */
+    body.is-android .header {
+      padding-top: calc(env(safe-area-inset-top, 28px) + 12px);
+    }
+
     .user-info {
       display: flex;
       align-items: center;
@@ -346,7 +353,7 @@
       display: flex;
       align-items: flex-end;
       gap: 24px;
-      height: 130px;
+      height: 148px;
       padding: 4px 0;
       width: max-content;
     }
@@ -433,6 +440,82 @@
       color: #fff;
       border-radius: 999px;
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    /* КОЛОНКИ ГРАФИКА: у всех дней (от старта до дедлайна) одинаковая полная высота.
+       Снижение лимита до 1–2 шт высоту колонки не меняет — внутри меняются только
+       пропорция заливки (снизу выкурено, сверху сэкономлено) и крупные цифры. */
+    .chart-col {
+      width: 26px;
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+    }
+
+    .chart-col-bar {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 4px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    /* Сэкономлено (не выкурено) — верхняя часть колонки */
+    .chart-col-saved {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      background: rgba(76, 175, 80, 0.45);
+      transition: height 0.3s;
+    }
+
+    /* Выкурено — нижняя часть колонки */
+    .chart-col-smoked {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--danger);
+      opacity: 0.85;
+      border-radius: 4px 4px 0 0;
+      transition: height 0.3s;
+    }
+
+    /* Дни, которые ещё не прожиты — приглушённая заливка */
+    .chart-col-future .chart-col-saved {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    /* Крупные читаемые цифры сверху и снизу колонки */
+    .chart-col-num {
+      position: absolute;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1;
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .chart-col-num-top {
+      top: 3px;
+    }
+
+    .chart-col-num-bottom {
+      bottom: 3px;
+    }
+
+    .chart-col-future .chart-col-num {
+      color: rgba(255, 255, 255, 0.7);
+      font-weight: 700;
     }
 
     /* ПЛАШКА: ПРОПУЩЕННЫЙ ДЕНЬ */
@@ -719,8 +802,8 @@
       <div class="card-title">Копилка</div>
       <div class="grid">
         <div class="stat">
-          <div class="stat-val" id="savedToday" style="color: var(--accent);">0 ₽</div>
-          <div class="stat-label">Сэкономлено сегодня</div>
+          <div class="stat-val" id="savedCigs" style="color: var(--accent);">0 шт</div>
+          <div class="stat-label">Не выкурено шт</div>
         </div>
         <div class="stat">
           <div class="stat-val" id="savedTotal" style="color: var(--accent);">0 ₽</div>
@@ -1213,40 +1296,40 @@
 
     // --- СТАТИСТИКА И ЭКОНОМИЯ ---
     const computeStats = () => {
-      if (!state) return { savedToday: 0, savedTotal: 0, progress: 0, todayCount: 0 };
+      if (!state) return { savedCigs: 0, savedTotal: 0, progress: 0, todayCount: 0 };
       const today = getTodayISO();
       const base = Number(state.settings?.baseline) || 20;
 
       const startISO = isValidISODate(state.settings?.startDate) ? state.settings.startDate : today;
       const deadlineISO = isValidISODate(state.settings?.deadline) ? state.settings.deadline : addDays(startISO, 60);
-      const yesterday = addDays(today, -1);
 
-      // Экономия за все прошедшие дни: от startDate до вчера включительно.
+      // Копилка строго по прошедшим дням: от startDate до вчера включительно.
+      // Сегодняшний день ещё не закончился, поэтому в экономию не попадает (dateStr < today).
       // Нет записей за день — значит выкурено 0 (как на графике), день честно идёт в копилку.
       // Цена за 1 шт берётся по истории цен на каждый конкретный день,
       // поэтому смена цены не переписывает прошлые дни.
       let savedTotalMoney = 0;
+      let savedTotalCigs = 0;
       let cursor = startISO;
       let guard = 0;
-      while (cursor <= yesterday && guard < 3700) {
+      while (cursor < today && guard < 3700) {
         const count = state.smoked?.[cursor]?.length || 0;
         const savedCigs = Math.max(0, base - count);
+        savedTotalCigs += savedCigs;
         savedTotalMoney += savedCigs * (getPriceForDate(cursor) / 20);
         cursor = addDays(cursor, 1);
         guard++;
       }
 
       const todayCount = state.smoked?.[today]?.length || 0;
-      // Сегодняшняя экономия в реальном времени (только если план уже стартовал)
-      const savedTodayCigs = startISO <= today ? Math.max(0, base - todayCount) : 0;
-      const savedTodayMoney = savedTodayCigs * (getPriceForDate(today) / 20);
-      const totalMoney = savedTotalMoney + savedTodayMoney;
 
       const total = diffDays(startISO, deadlineISO);
       const passed = Math.max(0, Math.min(total, diffDays(startISO, today)));
       const progress = total > 0 ? Math.round((passed / total) * 100) : 0;
 
-      return { savedToday: savedTodayMoney, savedTotal: totalMoney, progress, todayCount };
+      // savedCigs — сколько сигарет не выкурено за прошедшие дни («Не выкурено шт»),
+      // savedTotal — сколько денег сэкономлено строго за те же прошедшие дни.
+      return { savedCigs: savedTotalCigs, savedTotal: savedTotalMoney, progress, todayCount };
     };
 
     // --- РЕНДЕР ---
@@ -1286,8 +1369,8 @@
 
       $('tomorrowPlan').textContent = `Завтра по плану: ${tomorrowLimit} шт.`;
 
-      // 3. Копилка
-      $('savedToday').textContent = Math.round(stats.savedToday).toLocaleString('ru-RU') + ' ₽';
+      // 3. Копилка: только завершённые дни (по вчерашний включительно)
+      $('savedCigs').textContent = stats.savedCigs + ' шт';
       $('savedTotal').textContent = Math.round(stats.savedTotal).toLocaleString('ru-RU') + ' ₽';
       $('progress').textContent = stats.progress + '%';
       // Плашка-напоминание о вчерашнем дне
@@ -1336,7 +1419,6 @@
       const today = getTodayISO();
       const startISO = isValidISODate(state.settings.startDate) ? state.settings.startDate : today;
       const deadlineISO = isValidISODate(state.settings.deadline) ? state.settings.deadline : addDays(startISO, 60);
-      const todayPassed = diffDays(startISO, today);
 
       // Разбиваем диапазон от startDate до deadline по календарным месяцам
       const months = [];
@@ -1367,15 +1449,6 @@
         cursor.setMonth(cursor.getMonth() + 1);
       }
 
-      // Находим максимум плана для масштаба
-      let maxVal = 1;
-      months.forEach(month => {
-        month.days.forEach(d => {
-          const planned = getPlannedForDate(d);
-          if (planned > maxVal) maxVal = planned;
-        });
-      });
-
       months.forEach(month => {
         const monthEl = document.createElement('div');
         monthEl.className = 'chart-month';
@@ -1391,39 +1464,38 @@
         barsEl.className = 'chart-month-bars';
 
         month.days.forEach(d => {
-          const passed = diffDays(startISO, d);
           const planned = getPlannedForDate(d);
 
           const actual = state.smoked[d]?.length || 0;
           const isToday = d === today;
-          const isPast = passed < todayPassed;
-
-          const hPlan = maxVal > 0 ? (planned / maxVal) * 100 : 0;
-          const hActual = maxVal > 0 ? (actual / maxVal) * 100 : 0;
-
-          let barColor = 'rgba(255,255,255,0.2)';
-          if (isToday) barColor = 'var(--accent)';
-          else if (isPast) barColor = 'rgba(76, 175, 80, 0.6)';
+          const isFuture = d > today;
 
           const dayNumber = d.split('-')[2];
           const notSmoked = Math.max(0, planned - actual);
 
+          // Колонка ВСЕГДА полной высоты: снижение лимита до 1–2 шт в конце срока
+          // высоту не уменьшает. Внутри меняется только пропорция заливки:
+          // снизу — выкурено, сверху — сэкономлено (не выкурено).
+          const smokedShare = isFuture ? 0 : Math.min(100, (actual / Math.max(1, planned)) * 100);
+          const savedShare = 100 - smokedShare;
+
           const col = document.createElement('div');
-          col.style.cssText = `width: 22px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%;`;
+          col.className = isFuture ? 'chart-col chart-col-future' : 'chart-col';
           if (isToday) col.dataset.today = '1';
 
-          const showNumbers = passed >= 0;
-          const numFontSize = '9px';
+          // Цифры крупные и читаемые: сверху — не выкурено, снизу — выкурено.
+          // У будущих дней сверху показываем лимит по плану, чтобы он не потерялся.
+          const topNum = isFuture ? planned : notSmoked;
+          const bottomNum = isFuture ? '' : actual;
 
           col.innerHTML = `
-            <div style="flex: 1; display: flex; align-items: flex-end; width: 100%; position: relative; margin-bottom: 2px;">
-              <div style="width: 100%; height: ${hPlan}%; background: ${barColor}; border-radius: 3px 3px 0 0; position: relative; overflow: hidden; transition: height 0.3s;">
-                ${hActual > 0 ? `<div style="position: absolute; bottom: 0; left: 0; right: 0; height: ${(hActual / (hPlan || 1)) * 100}%; background: var(--danger); border-radius: 3px 3px 0 0; opacity: 0.8;"></div>` : ''}
-                ${showNumbers ? `<div style="position: absolute; top: 2px; left: 0; right: 0; text-align: center; font-size: ${numFontSize}; color: #fff; font-weight: 700; line-height: 1; text-shadow: 0 1px 2px rgba(0,0,0,0.9);">${actual}</div>` : ''}
-                ${showNumbers ? `<div style="position: absolute; bottom: 2px; left: 0; right: 0; text-align: center; font-size: ${numFontSize}; color: #fff; font-weight: 700; line-height: 1; text-shadow: 0 1px 2px rgba(0,0,0,0.9);">${notSmoked}</div>` : ''}
-              </div>
+            <div class="chart-col-bar">
+              <div class="chart-col-saved" style="height: ${savedShare}%;"></div>
+              ${smokedShare > 0 ? `<div class="chart-col-smoked" style="height: ${smokedShare}%;"></div>` : ''}
+              <div class="chart-col-num chart-col-num-top">${topNum}</div>
+              ${bottomNum === '' ? '' : `<div class="chart-col-num chart-col-num-bottom">${bottomNum}</div>`}
             </div>
-            <div style="font-size: 9px; color: ${isToday ? 'var(--text)' : 'var(--muted)'}; font-weight: ${isToday ? '700' : '400'}; line-height: 1;">${dayNumber}</div>
+            <div style="font-size: 9px; color: ${isToday ? 'var(--text)' : 'var(--muted)'}; font-weight: ${isToday ? '700' : '400'}; line-height: 1; margin-top: 2px;">${dayNumber}</div>
           `;
 
           barsEl.appendChild(col);
@@ -2007,9 +2079,65 @@
       }
     };
 
+    // --- ANDROID: СИСТЕМНАЯ ШТОРКА, РАЗРЕШЕНИЕ НА УВЕДОМЛЕНИЯ И ЗВУК ---
+    // В .exe и в браузере (window.Capacitor отсутствует) вся ветка выключена.
+    const isNativeAndroid = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+
+    // Класс на body включает CSS-отступ шапки под системную «шторку»
+    // (body.is-android .header -> env(safe-area-inset-top) + 12px).
+    if (isNativeAndroid()) document.body.classList.add('is-android');
+
+    // Android 13+ (API 33): без разрешения POST_NOTIFICATIONS уведомления не приходят.
+    // Диалог показывает нативный метод плагина AndroidUpdater.
+    const requestAndroidNotificationPermission = () => {
+      const plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AndroidUpdater;
+      if (!plugin || typeof plugin.requestNotificationPermission !== 'function') return;
+      try {
+        const res = plugin.requestNotificationPermission();
+        if (res && typeof res.catch === 'function') res.catch(() => { });
+      } catch (e) {
+        console.warn('Не удалось запросить разрешение на уведомления:', e);
+      }
+    };
+
+    // WebView отдаёт звук только после «жеста пользователя»: разблокируем
+    // notification.mp3 по первому тапу/клику (беззвучно) и снимаем обработчики.
+    let notifSoundUnlockArmed = false;
+    const unlockNotifSound = () => {
+      const audio = $('notifSound');
+      if (audio) {
+        try {
+          audio.muted = true;
+          const p = audio.play();
+          const reset = () => {
+            try { audio.pause(); audio.currentTime = 0; } catch (e) { }
+            audio.muted = false;
+          };
+          if (p && typeof p.then === 'function') p.then(reset).catch(reset);
+          else reset();
+        } catch (e) {
+          console.warn('Не удалось разблокировать звук уведомления:', e);
+        }
+      }
+      ['pointerdown', 'touchstart', 'click'].forEach(evt => document.removeEventListener(evt, unlockNotifSound, true));
+      notifSoundUnlockArmed = false;
+    };
+
+    const armNotifSoundUnlock = () => {
+      if (notifSoundUnlockArmed) return;
+      notifSoundUnlockArmed = true;
+      ['pointerdown', 'touchstart', 'click'].forEach(evt =>
+        document.addEventListener(evt, unlockNotifSound, { capture: true, once: true, passive: true }));
+    };
+
     const showMainApp = () => {
       $('authScreen').classList.add('hidden');
       $('mainApp').classList.remove('hidden');
+      // Android: спрашиваем разрешение на уведомления и ждём первый тап для звука
+      if (isNativeAndroid()) {
+        requestAndroidNotificationPermission();
+        armNotifSoundUnlock();
+      }
     };
 
     const showAuthScreen = () => {
