@@ -183,6 +183,16 @@ function prepareDist() {
 }
 
 /**
+ * Настоящий JDK/JRE-каталог: в нём есть bin/java(.exe). Каталоги-обёртки
+ * (например D:\TEMP\jdk21, внутри которого распакован jdk-21.0.13.1+2)
+ * JAVA_HOME не подходят — gradlew падает с «invalid directory».
+ */
+function isJdkHome(dir) {
+  if (!dir) return false;
+  return fs.existsSync(path.join(dir, 'bin', 'java.exe')) || fs.existsSync(path.join(dir, 'bin', 'java'));
+}
+
+/**
  * Поиск установленного JDK 21+: Capacitor 9 компилирует с source/target 21,
  * на JDK 17 сборка падает с "invalid source release: 21".
  */
@@ -193,7 +203,6 @@ function findJdk21() {
     'C:\\Program Files\\Eclipse Adoptium',
     'C:\\Program Files\\Android\\Android Studio'
   ];
-  const isJdkHome = (dir) => fs.existsSync(path.join(dir, 'bin', 'java.exe')) || fs.existsSync(path.join(dir, 'bin', 'java'));
   const versionOf = (dir) => {
     const m = /(\d+)/.exec(path.basename(dir).replace(/^(jdk|jbr)/i, ''));
     return m ? Number(m[1]) : 0;
@@ -239,7 +248,9 @@ function resolveEnv() {
     return m ? Number(m[1]) : 0;
   };
 
-  if (!env.JAVA_HOME || !fs.existsSync(env.JAVA_HOME) || versionOf(env.JAVA_HOME) < 21) {
+  // JAVA_HOME принимаем только если это настоящий JDK 21+, иначе ищем сами
+  if (!env.JAVA_HOME || !isJdkHome(env.JAVA_HOME) || versionOf(env.JAVA_HOME) < 21) {
+    if (env.JAVA_HOME) log(`! JAVA_HOME = ${env.JAVA_HOME} не подходит (нет bin/java или JDK < 21)`);
     const jdk21 = findJdk21()[0];
     if (jdk21) {
       env.JAVA_HOME = jdk21;
