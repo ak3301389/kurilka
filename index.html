@@ -725,7 +725,7 @@
       </div>
     </div>
 
-    <!-- ПЛАШКА: ДОСТУПНО ОБНОВЛЕНИЕ (показывается только в APK) -->
+    <!-- ПЛАШКА: ДОСТУПНО ОБНОВЛЕНИЕ (показывается только в APK и Windows .exe) -->
     <div id="updateBanner" class="update-banner hidden">
       <div class="update-banner-text" id="updateBannerText">Доступно обновление</div>
       <div class="update-banner-actions">
@@ -870,7 +870,7 @@
         style="margin-top: 12px; color: #ff6b6b; border: 1px solid rgba(255,107,107,0.3);">🗑️ Очистить всю
         историю</button>
 
-      <!-- ОБНОВЛЕНИЯ: только в нативном Android-приложении -->
+      <!-- ОБНОВЛЕНИЯ: в Android APK и Windows .exe -->
       <div id="updateSettingsBlock" class="update-settings hidden">
         <div class="update-settings-row">
           <span class="update-version" id="updateVersionLabel">Версия 1.0.0</span>
@@ -2805,10 +2805,30 @@
       toastTimer = setTimeout(() => t.className = 'toast ' + type, 2500);
     };
 
-    // --- НАТИВНОЕ АВТООБНОВЛЕНИЕ (только Android APK) ---
+    // --- НАТИВНОЕ АВТООБНОВЛЕНИЕ (Android APK и Windows .exe) ---
     // В браузере и PWA весь блок обновлений выключен.
     const UPDATE_LATER_KEY = 'kurilka_update_skipped'; // версия, которую отложили
     const isNativeApp = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+
+    // Windows-сборка Electron: в UA стоит маркер KurilkaDesktop (слово Electron
+    // main.js убирает ради Google OAuth), а если маркера нет — спрашиваем
+    // встроенный сервер: GET /api/win-update-status -> { isElectron: true }.
+    let electronDetected = /KurilkaDesktop|Electron/i.test(navigator.userAgent || '');
+    let electronProbe = null;
+
+    const isWindowsApp = () => {
+      if (electronDetected) return Promise.resolve(true);
+      if (!electronProbe) {
+        electronProbe = fetch('/api/win-update-status', { cache: 'no-store' })
+          .then(res => (res.ok ? res.json() : null))
+          .then(data => {
+            electronDetected = !!(data && data.isElectron);
+            return electronDetected;
+          })
+          .catch(() => false);
+      }
+      return electronProbe;
+    };
 
     // Сравнение версий: 1 — a новее b, -1 — a старее b, 0 — равны
     const compareSemver = (a, b) => {
@@ -2853,9 +2873,11 @@
       banner.classList.remove('hidden');
     };
 
-    // Запрос последнего релиза на GitHub (только нативная платформа)
+    // Запрос последнего релиза на GitHub (Android APK и Windows-установщик)
     const checkForUpdates = async ({ silent = false } = {}) => {
-      if (!isNativeApp()) return null;
+      const android = isNativeApp();
+      const windows = android ? false : await isWindowsApp();
+      if (!android && !windows) return null;
       if (!silent) setUpdateStatus('Проверяю обновления...');
 
       try {
@@ -2877,14 +2899,17 @@
           return null;
         }
 
-        const asset = (release.assets || []).find(a => /\.apk$/i.test(a.name || '') && a.browser_download_url);
+        // Windows — установщик .exe (Kurilka.exe), Android — .apk
+        const assetPattern = windows ? /\.exe$/i : /\.apk$/i;
+        const asset = (release.assets || []).find(a => assetPattern.test(a.name || '') && a.browser_download_url);
         if (!asset) {
-          setUpdateStatus(`Есть версия v${version}, но в релизе нет APK`, true);
-          if (!silent) showToast('В релизе нет APK', 'bad');
+          const missing = windows ? 'установщика EXE' : 'APK';
+          setUpdateStatus(`Есть версия v${version}, но в релизе нет ${missing}`, true);
+          if (!silent) showToast(`В релизе нет ${windows ? 'EXE' : 'APK'}`, 'bad');
           return null;
         }
 
-        pendingUpdate = { version, url: asset.browser_download_url };
+        pendingUpdate = { version, url: asset.browser_download_url, windows };
         setUpdateStatus(`Доступна версия v${version}`);
         // При старте не навязываем баннер, если эту версию уже отложили
         let skipped = null;
@@ -2911,12 +2936,65 @@
       });
     };
 
-    // «Обновить»: качаем APK нативно и открываем системное окно установки
+    // WINDOWS: установщик качает главный процесс Electron, а мы опрашиваем
+    // прогресс через GET /api/win-update-status (после запуска окно закроется).
+    let winProgressTimer = null;
+
+    const stopWindowsProgress = () => {
+      if (winProgressTimer) clearInterval(winProgressTimer);
+      winProgressTimer = null;
+    };
+
+    const resetUpdateButton = () => {
+      updateDownloading = false;
+      const btn = $('updateNowBtn');
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Обновить';
+      }
+    };
+
+    const watchWindowsProgress = () => {
+      stopWindowsProgress();
+      winProgressTimer = setInterval(async () => {
+        try {
+          const res = await fetch('/api/win-update-status', { cache: 'no-store' });
+          if (!res.ok) return;
+          const data = await res.json();
+
+          if (typeof data.percent === 'number') {
+            const percent = Math.max(0, Math.min(100, Math.round(data.percent)));
+            const btn = $('updateNowBtn');
+            if (btn) btn.textContent = `Загрузка: ${percent}%...`;
+            setUpdateStatus(`Загрузка: ${percent}%...`);
+          }
+
+          if (data.state === 'error') {
+            stopWindowsProgress();
+            resetUpdateButton();
+            setUpdateStatus(data.error || 'Не удалось скачать обновление', true);
+            showToast('Не удалось скачать обновление', 'bad');
+            return;
+          }
+
+          // Установщик скачан и запускается: приложение сейчас перезапустится
+          if (data.state === 'ready' || data.state === 'launching') {
+            stopWindowsProgress();
+            setUpdateStatus('Запускаю установщик — приложение перезапустится...');
+          }
+        } catch (e) {
+          // Сервер уже остановлен (приложение закрывается) — просто ждём закрытия
+        }
+      }, 400);
+    };
+
+    // «Обновить»: Android — качаем APK нативно, Windows — просим Electron скачать .exe
     const startUpdate = async () => {
       if (updateDownloading) return;
       const plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AndroidUpdater;
-      if (!plugin) {
-        showToast('Обновление доступно только в Android-приложении', 'bad');
+      const windows = plugin ? false : await isWindowsApp();
+      if (!plugin && !windows) {
+        showToast('Обновление доступно только в приложении (APK или .exe)', 'bad');
         return;
       }
       if (!pendingUpdate) {
@@ -2933,6 +3011,19 @@
       setUpdateStatus('Загрузка: 0%...');
 
       try {
+        if (windows) {
+          // Скачивание в os.tmpdir() и запуск установщика делает main.js
+          const res = await fetch('/api/win-update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: pendingUpdate.url })
+          });
+          if (!res.ok) throw new Error(`сервер вернул ${res.status}`);
+          showToast('Загрузка обновления...', 'good');
+          watchWindowsProgress(); // прогресс и перезапуск — здесь
+          return;
+        }
+
         await plugin.downloadAndInstall({ url: pendingUpdate.url });
         setUpdateStatus('Открываю установщик Android...');
         showToast('Открываю установщик', 'good');
@@ -2941,17 +3032,15 @@
         setUpdateStatus('Не удалось скачать обновление', true);
         showToast('Не удалось скачать обновление', 'bad');
       } finally {
-        updateDownloading = false;
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = 'Обновить';
-        }
+        if (!windows) resetUpdateButton();
       }
     };
 
     // Инициализация блока обновлений: в браузере и PWA не делает ничего
-    const initNativeUpdater = () => {
-      if (!isNativeApp()) return;
+    const initNativeUpdater = async () => {
+      const android = isNativeApp();
+      const windows = android ? false : await isWindowsApp();
+      if (!android && !windows) return;
 
       const versionLabel = $('updateVersionLabel');
       if (versionLabel) versionLabel.textContent = `Версия ${APP_VERSION}`;

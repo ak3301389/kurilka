@@ -14,7 +14,9 @@ const http = require('node:http');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
+const os = require('node:os');
 const { URL } = require('node:url');
+const { spawn } = require('node:child_process');
 const { app, BrowserWindow, shell, screen } = require('electron');
 
 // --- конфигурация ---------------------------------------------------------
@@ -93,6 +95,181 @@ const MIME_TYPES = {
 
 const mimeFor = (filePath) => MIME_TYPES[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
 
+// --- автообновление Windows (локальные API-маршруты) ----------------------
+//
+// Рендерер работает в sandbox + contextIsolation и Node не видит, поэтому
+// скачивание установщика и его запуск делает главный процесс. Страница лишь
+// дергает локальные маршруты 127.0.0.1 — contextIsolation/preload не трогаем.
+
+const WIN_UPDATE_FILE = path.join(os.tmpdir(), 'Kurilka-Setup.exe');
+// Пауза перед app.quit(): установщику нужно время стартовать и получить слово
+const WIN_UPDATE_QUIT_DELAY_MS = 500;
+
+// Состояние загрузки: index.html опрашивает его через GET /api/win-update-status
+const winUpdate = {
+  state: 'idle', // idle | downloading | ready | launching | error
+  percent: 0,
+  received: 0,
+  total: 0,
+  error: null
+};
+
+const sendJson = (req, res, status, data) => {
+  const payload = Buffer.from(JSON.stringify(data), 'utf8');
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': payload.length,
+    'Cache-Control': 'no-store'
+  });
+  res.end(req.method === 'HEAD' ? undefined : payload);
+};
+
+/** Тело POST-запроса как JSON (здесь это только { url }). */
+const readJsonBody = (req) => new Promise((resolve, reject) => {
+  let raw = '';
+
+  req.setEncoding('utf8');
+  req.on('data', (chunk) => {
+    raw += chunk;
+    if (raw.length > 64 * 1024) {
+      req.destroy();
+      reject(new Error('Слишком большое тело запроса'));
+    }
+  });
+  req.on('end', () => {
+    try {
+      resolve(raw.trim() ? JSON.parse(raw) : {});
+    } catch {
+      reject(new Error('Некорректный JSON'));
+    }
+  });
+  req.on('error', reject);
+});
+
+/** Запуск скачанного установщика и выход из текущего экземпляра приложения. */
+const launchWinInstaller = () => {
+  winUpdate.state = 'launching';
+
+  // detached + unref: одноразовый nsis-установщик должен пережить закрытие приложения
+  const child = spawn(WIN_UPDATE_FILE, [], { detached: true, stdio: 'ignore' });
+  child.unref();
+  console.log('[update] Запущен установщик, закрываю приложение для замены файлов');
+
+  setTimeout(() => {
+    stopServer();
+    app.quit();
+  }, WIN_UPDATE_QUIT_DELAY_MS);
+};
+
+/**
+ * Скачивает новый Kurilka.exe в os.tmpdir() и запускает установщик.
+ * url — browser_download_url ассета релиза; redirect: 'follow' нужен, потому
+ * что GitHub Releases отдаёт файл редиректом на objects.githubusercontent.com.
+ */
+const runWinUpdate = async (url) => {
+  winUpdate.state = 'downloading';
+  winUpdate.percent = 0;
+  winUpdate.received = 0;
+  winUpdate.total = 0;
+  winUpdate.error = null;
+
+  try {
+    const response = await fetch(url, { redirect: 'follow' });
+    if (!response.ok || !response.body) throw new Error(`GitHub вернул ${response.status}`);
+
+    const total = Number(response.headers.get('content-length')) || 0;
+    winUpdate.total = total;
+    console.log(`[update] Качаю обновление: ${url} (${total ? `${(total / (1024 * 1024)).toFixed(1)} МБ` : 'размер неизвестен'})`);
+
+    const file = fs.createWriteStream(WIN_UPDATE_FILE);
+    const written = new Promise((resolve, reject) => {
+      file.on('finish', resolve);
+      file.on('error', reject);
+    });
+
+    for await (const chunk of response.body) {
+      winUpdate.received += chunk.length;
+      // 100% показываем только после записи файла на диск
+      winUpdate.percent = total > 0 ? Math.min(99, Math.floor((winUpdate.received / total) * 100)) : 0;
+      if (!file.write(chunk)) await new Promise((resolve) => file.once('drain', resolve));
+    }
+
+    file.end();
+    await written;
+
+    winUpdate.percent = 100;
+    winUpdate.state = 'ready';
+    console.log(`[update] Установщик скачан: ${WIN_UPDATE_FILE} (${(winUpdate.received / (1024 * 1024)).toFixed(1)} МБ)`);
+
+    launchWinInstaller();
+  } catch (err) {
+    winUpdate.state = 'error';
+    winUpdate.error = `Не удалось скачать обновление: ${err.message}`;
+    console.error('[update]', winUpdate.error);
+    try {
+      fs.rmSync(WIN_UPDATE_FILE, { force: true });
+    } catch {
+      // файл мог не создаться — чистить нечего
+    }
+  }
+};
+
+/**
+ * Служебные маршруты автообновления. Возвращает true, если запрос обработан.
+ * GET  /api/is-electron       — маркер платформы для index.html
+ * GET  /api/win-update-status — { state, percent, received, total, error }
+ * POST /api/win-update        — { url } -> скачивание в фоне, прогресс в статусе
+ */
+const handleApiRoute = async (req, res, pathname) => {
+  if (pathname === '/api/is-electron') {
+    sendJson(req, res, 200, {
+      isElectron: true,
+      platform: process.platform,
+      version: APP_META.version
+    });
+    return true;
+  }
+
+  if (pathname === '/api/win-update-status') {
+    sendJson(req, res, 200, { isElectron: true, ...winUpdate });
+    return true;
+  }
+
+  if (pathname === '/api/win-update') {
+    if (req.method !== 'POST') {
+      sendJson(req, res, 405, { error: 'Method Not Allowed' });
+      return true;
+    }
+
+    if (winUpdate.state === 'downloading' || winUpdate.state === 'launching') {
+      sendJson(req, res, 409, { error: 'Загрузка уже идёт', ...winUpdate });
+      return true;
+    }
+
+    let body;
+    try {
+      body = await readJsonBody(req);
+    } catch (err) {
+      sendJson(req, res, 400, { error: err.message });
+      return true;
+    }
+
+    const url = String((body && body.url) || '').trim();
+    // Только https и только на установщик: маршрут локальный, но лишнего не разрешаем
+    if (!/^https:\/\/[^\s]+\.exe(\?[^\s]*)?$/i.test(url)) {
+      sendJson(req, res, 400, { error: 'Нужна https-ссылка на файл .exe' });
+      return true;
+    }
+
+    // Скачивание идёт в фоне: клиент следит за прогрессом через /api/win-update-status
+    runWinUpdate(url).catch((err) => console.error('[update] Неожиданная ошибка:', err));
+    sendJson(req, res, 202, { ok: true, state: winUpdate.state, percent: winUpdate.percent });
+    return true;
+  }
+
+  return false;
+};
+
 // --- встроенный статический сервер ---------------------------------------
 
 const sendPlain = (req, res, status, body, extraHeaders = {}) => {
@@ -159,16 +336,23 @@ const serve404 = async (req, res) => {
 };
 
 const handleRequest = async (req, res) => {
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
-    sendPlain(req, res, 405, 'Method Not Allowed', { Allow: 'GET, HEAD' });
-    return;
-  }
-
   let pathname;
   try {
     pathname = new URL(req.url, `http://${HOST}`).pathname;
   } catch {
     sendPlain(req, res, 400, 'Bad Request');
+    return;
+  }
+
+  // Служебные маршруты автообновления (GET/POST) — до статики и проверки метода
+  if (pathname.startsWith('/api/')) {
+    if (await handleApiRoute(req, res, pathname)) return;
+    sendJson(req, res, 404, { error: 'Not Found' });
+    return;
+  }
+
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    sendPlain(req, res, 405, 'Method Not Allowed', { Allow: 'GET, HEAD' });
     return;
   }
 
@@ -482,7 +666,11 @@ const bootstrap = async () => {
 
 // Убираем токен Electron из User-Agent: иначе Google OAuth в окне входа
 // считает встроенный браузер небезопасным и блокирует авторизацию.
-app.userAgentFallback = app.userAgentFallback.replace(/\sElectron\/[\d.]+/i, '');
+const userAgentForAuth = app.userAgentFallback.replace(/\sElectron\/[\d.]+/i, '');
+
+// При этом приложению нужно узнавать себя: index.html ищет маркер KurilkaDesktop
+// (слово «Electron» в UA не возвращаем — на него ругается Google OAuth).
+app.userAgentFallback = `${userAgentForAuth} KurilkaDesktop/${APP_META.version}`;
 
 if (!app.requestSingleInstanceLock()) {
   // Второй экземпляр не нужен: две копии дрались бы за порт и данные

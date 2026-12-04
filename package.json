@@ -7,7 +7,7 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "build:win": "electron-builder --win portable",
+    "build:win": "electron-builder --win nsis",
     "sync:web": "node sync-www.js",
     "android:icons": "node android-icons.js",
     "android:sync": "npm run sync:web && npx cap sync android",
@@ -33,10 +33,15 @@
       "vendor/**/*"
     ],
     "win": {
-      "target": "portable",
+      "target": "nsis",
       "icon": "icon.ico"
     },
-    "portable": {
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
       "artifactName": "Kurilka.exe"
     }
   },

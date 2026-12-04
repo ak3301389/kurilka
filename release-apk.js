@@ -6,7 +6,7 @@
  *      в package.json (version + buildDate), index.html (APP_VERSION + APP_BUILD_DATE)
  *      и android/app/build.gradle (versionCode + versionName).
  *   2. Освобождает dist/ от прошлых сборок: занятый (запущенный) .exe уводится в сторону.
- *   3. Собирает Windows-версию: npm run build:win -> dist/Kurilka.exe
+ *   3. Собирает Windows-версию установщиком nsis: npm run build:win -> dist/Kurilka.exe
  *      (если dist/ занят — автоматически собирает в резервный dist/win-build).
  *   4. Синхронизирует web-часть и собирает Android APK -> dist/Kurilka.apk.
  *   5. Публикует релиз на GitHub: gh release create v<ver> dist/Kurilka.apk dist/Kurilka.exe.
@@ -262,10 +262,15 @@ function resolveEnv() {
   return env;
 }
 
-/** Самый свежий .exe внутри каталога (рекурсивно). */
+/**
+ * Самый свежий .exe каталога сборки. Каталоги win-*-unpacked пропускаем:
+ * внутри них лежит Kurilka.exe самого приложения, а не установщик — для
+ * релиза и автообновления нужен именно установщик из корня каталога сборки.
+ */
 function findNewestExe(dir) {
   const stack = [dir];
   const found = [];
+  const depthOf = (file) => path.relative(dir, file).split(path.sep).length;
 
   while (stack.length) {
     const current = stack.pop();
@@ -274,15 +279,20 @@ function findNewestExe(dir) {
 
     entries.forEach((entry) => {
       const full = path.join(current, entry.name);
-      if (entry.isDirectory()) stack.push(full);
-      else if (entry.name.toLowerCase().endsWith('.exe')) found.push(full);
+      if (entry.isDirectory()) {
+        if (/^win-.*unpacked(\.tmp)?$/i.test(entry.name)) return;
+        stack.push(full);
+      } else if (entry.name.toLowerCase().endsWith('.exe')) {
+        found.push(full);
+      }
     });
   }
 
-  return found.sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0] || null;
+  // Приоритет — файлам ближе к корню: nsis кладёт установщик прямо в output
+  return found.sort((a, b) => depthOf(a) - depthOf(b) || fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0] || null;
 }
 
-/** 3. Сборка portable-версии для Windows -> dist/Kurilka.exe */
+/** 3. Сборка Windows-установщика (nsis) -> dist/Kurilka.exe */
 function buildWindows(env, options) {
   const distLocked = Boolean(options && options.distLocked);
   const buildEnv = {
@@ -309,7 +319,7 @@ function buildWindows(env, options) {
     try { removeWithRetry(fallbackDir, 2); } catch (e) { /* каталог всё равно перезапишется */ }
 
     runShell(
-      `npx electron-builder --win portable --config.directories.output=${quote(fallbackDir)}`,
+      `npx electron-builder --win nsis --config.directories.output=${quote(fallbackDir)}`,
       ROOT,
       buildEnv
     );
@@ -319,17 +329,18 @@ function buildWindows(env, options) {
 
     fs.mkdirSync(DIST_DIR, { recursive: true });
     fs.copyFileSync(fallbackExe, EXE_TARGET);
-    log(`EXE забран из резервного каталога: ${path.relative(ROOT, fallbackExe)}`);
+    log(`установщик забран из резервного каталога: ${path.relative(ROOT, fallbackExe)}`);
   }
 
   if (!fs.existsSync(EXE_TARGET)) {
-    // Страховка: если electron-builder назвал артефакт иначе — забираем самый свежий .exe
+    // Страховка: electron-builder назвал артефакт иначе — забираем установщик из корня сборки
     const newest = findNewestExe(DIST_DIR);
     if (!newest) throw new Error(`EXE не найден: ${EXE_TARGET}`);
     fs.copyFileSync(newest, EXE_TARGET);
+    log(`установщик забран из ${path.relative(ROOT, newest)}`);
   }
 
-  log(`EXE готов: dist/Kurilka.exe (${sizeMb(EXE_TARGET)} МБ)`);
+  log(`EXE готов: dist/Kurilka.exe (${sizeMb(EXE_TARGET)} МБ, установщик nsis)`);
 }
 
 /** 4. Синхронизация web-части и сборка dist/Kurilka.apk */
@@ -368,7 +379,7 @@ function publish(version, buildDate) {
     ...assets.map(quote),
     '--repo', REPO,
     '--title', quote(`Kurilka ${tag}`),
-    '--notes', quote(`Версия ${version} от ${buildDate}: Android APK и Windows exe`)
+    '--notes', quote(`Версия ${version} от ${buildDate}: Android APK и Windows-установщик (nsis)`)
   ].join(' ');
 
   runShell(commandLine, ROOT, process.env);
