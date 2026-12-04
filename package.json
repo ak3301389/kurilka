@@ -1,0 +1,59 @@
+{
+  "name": "kurilka",
+  "version": "1.0.1",
+  "buildDate": "05.12.2026",
+  "description": "Курилка — трекер снижения курения",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win portable",
+    "sync:web": "node sync-www.js",
+    "android:icons": "node android-icons.js",
+    "android:sync": "npm run sync:web && npx cap sync android",
+    "android:apk": "cd android && gradlew.bat assembleDebug",
+    "release": "node release-apk.js",
+    "release:apk": "node release-apk.js"
+  },
+  "build": {
+    "appId": "ru.kurilka.app",
+    "productName": "Kurilka",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "index.html",
+      "sw.js",
+      "manifest.json",
+      "notification.mp3",
+      "icon-192.png",
+      "icon-512.png",
+      "icon.ico",
+      "vendor/**/*"
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "icon.ico"
+    },
+    "portable": {
+      "artifactName": "Kurilka.exe"
+    }
+  },
+  "keywords": [
+    "kurilka",
+    "electron",
+    "quit-smoking"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@capacitor/cli": "^9.0.0",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0"
+  }
+}

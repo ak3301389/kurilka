@@ -47,6 +47,15 @@ build/Release
 # Dependency directories
 node_modules/
 
+# electron-builder output
+dist/
+
+# Capacitor: webDir (генерируется через `npm run sync:web`)
+www/
+
+# Capacitor: нативный Android-проект (генерируется через `npx cap add android`)
+android/
+
 # Optional npm cache directory
 .npm
 

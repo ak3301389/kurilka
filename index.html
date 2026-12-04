@@ -29,6 +29,24 @@
       -webkit-tap-highlight-color: transparent;
     }
 
+    /* СКРЫТИЕ СИСТЕМНОГО СКРОЛЛБАРА (прокрутка колесом/свайпом сохраняется) */
+    html,
+    body,
+    .modal-card,
+    .modal-overlay,
+    .settings-overlay {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar,
+    *::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+
     body {
       font-family: -apple-system, 'Segoe UI', Roboto, sans-serif;
       background: linear-gradient(160deg, var(--bg1) 0%, var(--bg2) 100%);
@@ -66,6 +84,83 @@
       opacity: 0.8;
       margin-bottom: 30px;
       font-size: 14px;
+    }
+
+    /* ВХОД ПО EMAIL И ПАРОЛЮ (для .exe / .apk, где popup недоступен) */
+    .auth-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 300px;
+      margin: 16px 0 10px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .auth-divider::before,
+    .auth-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--card-border);
+    }
+
+    #emailLoginForm {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+      max-width: 300px;
+      padding: 12px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+    }
+
+    #emailLoginForm input {
+      width: 100%;
+      padding: 11px 12px;
+      font-family: inherit;
+      font-size: 15px;
+      color: var(--text);
+      background: rgba(0, 0, 0, 0.18);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      outline: none;
+    }
+
+    #emailLoginForm input::placeholder {
+      color: var(--muted);
+    }
+
+    #emailLoginForm input:focus {
+      border-color: var(--accent);
+    }
+
+    #emailLoginForm button {
+      padding: 12px;
+      font-size: 15px;
+      color: var(--text);
+      background: rgba(76, 175, 80, 0.18);
+      border: 1px solid rgba(76, 175, 80, 0.45);
+    }
+
+    .auth-error {
+      width: 100%;
+      max-width: 300px;
+      margin-top: 10px;
+      font-size: 12px;
+      line-height: 1.35;
+      text-align: center;
+      color: var(--danger);
+    }
+
+    .auth-error:empty {
+      display: none;
     }
 
     /* ОСНОВНОЙ ЭКРАН */
@@ -368,6 +463,62 @@
       padding: 8px 10px;
     }
 
+    /* ПЛАШКА: ДОСТУПНО ОБНОВЛЕНИЕ (только Android-приложение) */
+    .update-banner {
+      background: rgba(76, 175, 80, 0.14);
+      border: 1px solid rgba(76, 175, 80, 0.45);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .update-banner-text {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      line-height: 1.35;
+    }
+
+    .update-banner-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .update-banner-actions button {
+      flex: 1;
+      font-size: 13px;
+      padding: 8px 10px;
+    }
+
+    /* БЛОК ОБНОВЛЕНИЙ В НАСТРОЙКАХ */
+    .update-settings {
+      text-align: left;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .update-settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .update-version {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .update-status {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+      min-height: 16px;
+      line-height: 1.35;
+    }
+
     /* РЕЖИМ «ОТЛОЖИТЬ ПЕРЕКУР» */
     .craving-btn {
       background: rgba(255, 217, 61, 0.14);
@@ -469,6 +620,15 @@
     <div class="auth-title">🚭 Не курю</div>
     <div class="auth-sub">Войдите, чтобы синхронизировать<br>прогресс и таймеры</div>
     <button class="btn-primary" id="startLoginBtn" style="max-width: 300px;">Войти через Google</button>
+
+    <!-- ВХОД ПО EMAIL И ПАРОЛЮ: не открывает окна браузера, работает в .exe и .apk -->
+    <div class="auth-divider">или по Email и паролю</div>
+    <form id="emailLoginForm" novalidate>
+      <input id="loginEmailInput" type="email" placeholder="Email" autocomplete="email" required>
+      <input id="loginPasswordInput" type="password" placeholder="Пароль" autocomplete="current-password" required>
+      <button id="emailLoginBtn" type="submit">Войти по Email</button>
+    </form>
+    <div id="authError" class="auth-error" role="alert"></div>
   </div>
 
   <!-- ОСНОВНОЙ ЭКРАН -->
@@ -479,6 +639,15 @@
       <div class="missed-banner-actions">
         <button class="btn-secondary" id="missedDayZeroBtn" style="color: var(--accent);">Да, 0 сигарет</button>
         <button class="btn-secondary" id="missedDayEditBtn">Указать</button>
+      </div>
+    </div>
+
+    <!-- ПЛАШКА: ДОСТУПНО ОБНОВЛЕНИЕ (показывается только в APK) -->
+    <div id="updateBanner" class="update-banner hidden">
+      <div class="update-banner-text" id="updateBannerText">Доступно обновление</div>
+      <div class="update-banner-actions">
+        <button class="btn-secondary" id="updateNowBtn" style="color: var(--accent);">Обновить</button>
+        <button class="btn-secondary" id="updateLaterBtn">Позже</button>
       </div>
     </div>
 
@@ -525,28 +694,6 @@
 
     <div id="tomorrowPlan" style="font-size: 13px; color: var(--muted); margin-bottom: 16px; text-align: center;">
       Завтра по плану: —
-    </div>
-
-    <!-- БЛОК: СИЛА И СЛАБОСТЬ -->
-    <div class="card">
-      <div class="card-title">Статистика силы воли</div>
-      <div class="grid" style="grid-template-columns: 1fr 1fr;">
-
-        <!-- Время силы -->
-        <div class="stat" style="background: rgba(76, 175, 80, 0.1); border-radius: 12px; padding: 10px;">
-          <div class="stat-val" style="color: var(--accent); font-size: 18px;" id="strengthToday">0 мин</div>
-          <div class="stat-label">Сила сегодня</div>
-          <div style="font-size: 11px; color: var(--muted); margin-top: 4px;" id="strengthTotal">Всего: 0 мин</div>
-        </div>
-
-        <!-- Время слабости -->
-        <div class="stat" style="background: rgba(255, 107, 107, 0.1); border-radius: 12px; padding: 10px;">
-          <div class="stat-val" style="color: var(--danger); font-size: 18px;" id="weaknessToday">0 мин</div>
-          <div class="stat-label">Слабость сегодня</div>
-          <div style="font-size: 11px; color: var(--muted); margin-top: 4px;" id="weaknessTotal">Всего: 0 мин</div>
-        </div>
-
-      </div>
     </div>
 
     <!-- БЛОК: ДО ПОЛНОГО ОТКАЗА (в одну строку) -->
@@ -636,18 +783,27 @@
         <button class="btn-secondary" id="backfillBtn" style="margin-top: 8px;">Добавить задним числом</button>
       </div>
 
-      <!-- НОВАЯ КНОПКА СБРОСА ВОЛИ -->
-      <button class="btn-secondary" id="resetWillpowerBtn"
-        style="margin-top: 12px; color: #ffd93d; border: 1px solid rgba(255,217,61,0.3);">⚖️ Сбросить стату силы
-        воли</button>
-
       <button class="btn-secondary" id="clearHistoryBtn"
         style="margin-top: 12px; color: #ff6b6b; border: 1px solid rgba(255,107,107,0.3);">🗑️ Очистить всю
         историю</button>
+
+      <!-- ОБНОВЛЕНИЯ: только в нативном Android-приложении -->
+      <div id="updateSettingsBlock" class="update-settings hidden">
+        <div class="update-settings-row">
+          <span class="update-version" id="updateVersionLabel">Версия 1.0.0</span>
+          <button class="btn-secondary" id="checkUpdatesBtn"
+            style="width: auto; padding: 8px 12px; font-size: 12px; margin: 0;">Проверить обновления</button>
+        </div>
+        <div class="update-status" id="updateStatus"></div>
+      </div>
+
+      <!-- Версия и дата сборки: заполняется из JS при инициализации -->
+      <div id="appVersionFooter"
+        style="margin-top: 16px; text-align: center; color: var(--muted); font-size: 12px;"></div>
     </div>
     </div>
 
-    <audio id="notifSound" src="/notification.mp3" preload="auto"></audio>
+    <audio id="notifSound" src="/notification.mp3" preload="none"></audio>
   </div>
 
   <!-- МОДАЛКА: ОТЛОЖИТЬ ПЕРЕКУР -->
@@ -666,9 +822,10 @@
   <div class="toast" id="toast"></div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, updateDoc, deleteField, arrayUnion, arrayRemove, increment } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    // Firebase SDK лежит локально в ./vendor/firebase/ — приложение работает без интернета
+    import { initializeApp } from "./vendor/firebase/firebase-app.js";
+    import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, updateDoc, deleteField, arrayUnion, arrayRemove, increment } from "./vendor/firebase/firebase-firestore.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "./vendor/firebase/firebase-auth.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBR122HnUj2yY1uxpt3Z-G9yYL4B1NDlxo",
@@ -687,6 +844,12 @@
     const auth = getAuth(app);
     const provider = new GoogleAuthProvider();
 
+    // --- ВЕРСИЯ ПРИЛОЖЕНИЯ И РЕПОЗИТОРИЙ РЕЛИЗОВ ---
+    // APP_VERSION и APP_BUILD_DATE меняет release-apk.js при каждой сборке — вручную не правим.
+    const APP_VERSION = '1.0.1';
+    const APP_BUILD_DATE = '05.12.2026';
+    const GITHUB_REPO = 'ak3301389/kurilka';
+
     // Кэш уже настроен в initializeFirestore — enableIndexedDbPersistence больше не нужен
 
     // Глобальные переменные состояния
@@ -694,6 +857,7 @@
     let userUid = null;
     let timerInterval = null;
     let unsubscribeSnapshot = null; // функция отписки от onSnapshot
+    let authConfirmedUid = null;    // uid, подтверждённый Firebase Auth (защита от дублей подписки)
     let lastRenderDate = null;      // локальная дата (YYYY-MM-DD) последней отрисовки
     let hasLoadedSnapshot = false;  // получен ли первый снапшот из Firestore
                                     // (до него фоновые авто-записи запрещены)
@@ -705,6 +869,64 @@
         unsubscribeSnapshot = null;
       }
     };
+
+    // --- ОФЛАЙН-ПРОФИЛЬ: помним последнего авторизованного пользователя ---
+    // Нужен для мгновенного показа #mainApp при открытии страницы без сети,
+    // не дожидаясь ~60-секундного таймаута Firebase Auth.
+    const LAST_USER_KEY = 'kurilka_last_user';
+
+    const saveLastUser = (user) => {
+      try {
+        localStorage.setItem(LAST_USER_KEY, JSON.stringify({
+          uid: user.uid,
+          displayName: user.displayName || null,
+          photoURL: user.photoURL || null
+        }));
+      } catch (e) { /* приватный режим / переполнение — не критично */ }
+    };
+
+    const readLastUser = () => {
+      try {
+        const raw = localStorage.getItem(LAST_USER_KEY);
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (!data || !data.uid) return null;
+        return { uid: data.uid, displayName: data.displayName || '', photoURL: data.photoURL || '' };
+      } catch (e) { return null; }
+    };
+
+    const clearLastUser = () => {
+      try { localStorage.removeItem(LAST_USER_KEY); } catch (e) { /* ignore */ }
+    };
+
+    // --- СНИМОК СОСТОЯНИЯ: мгновенный старт без ожидания Firestore ---
+    // Последний state кладём в localStorage, чтобы при следующем открытии
+    // цифры, таймер и график рисовались сразу (миллисекунды) и даже офлайн.
+    const CACHED_STATE_PREFIX = 'kurilka_cached_state_';
+
+    const saveCachedState = (uid, st) => {
+      if (!uid || !st) return;
+      try {
+        localStorage.setItem(CACHED_STATE_PREFIX + uid, JSON.stringify(st));
+      } catch (e) { /* приватный режим / переполнение — не критично */ }
+    };
+
+    const loadCachedState = (uid) => {
+      if (!uid) return null;
+      try {
+        const raw = localStorage.getItem(CACHED_STATE_PREFIX + uid);
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+        return data;
+      } catch (e) { return null; }
+    };
+
+    const clearCachedState = (uid) => {
+      if (!uid) return;
+      try { localStorage.removeItem(CACHED_STATE_PREFIX + uid); } catch (e) { /* ignore */ }
+    };
+
     let timerEndTime = null;
     const $ = id => document.getElementById(id);
 
@@ -893,6 +1115,8 @@
       // Копим сумму за текущий интервал ожидания — нужна для отката (undo)
       state.liveCreditedMinutes = (Number(state.liveCreditedMinutes) || 0) + mins;
       if (!state.liveCreditedDate) state.liveCreditedDate = creditedDate;
+      // Снимок для мгновенного старта — всегда самый свежий state
+      saveCachedState(userUid, state);
 
       if (opts.toast) showToast(`Сила: +${mins} мин`, 'good');
       // Точечная запись: только инкременты силы + метки прогресса.
@@ -1066,24 +1290,6 @@
       $('savedToday').textContent = Math.round(stats.savedToday).toLocaleString('ru-RU') + ' ₽';
       $('savedTotal').textContent = Math.round(stats.savedTotal).toLocaleString('ru-RU') + ' ₽';
       $('progress').textContent = stats.progress + '%';
-      // Статистика силы воли
-      const wp = state.willpower || { totalStrength: 0, totalWeakness: 0, daily: {} };
-      const todayWp = wp.daily[today] || { strength: 0, weakness: 0 };
-
-      const formatTime = (totalMins) => {
-        const n = Number(totalMins) || 0;
-        if (n < 60) return n + ' мин';
-        const h = Math.floor(n / 60);
-        const m = n % 60;
-        return `${h} ч ${m} мин`;
-      };
-
-      $('strengthToday').textContent = formatTime(todayWp.strength);
-      $('strengthTotal').textContent = 'Всего: ' + formatTime(wp.totalStrength);
-
-      $('weaknessToday').textContent = formatTime(todayWp.weakness);
-      $('weaknessTotal').textContent = 'Всего: ' + formatTime(wp.totalWeakness);
-
       // Плашка-напоминание о вчерашнем дне
       renderMissedDayBanner();
 
@@ -1492,6 +1698,7 @@
         }
       }
 
+      saveCachedState(userUid, state);
       render();
       renderChart();
       if (navigator.vibrate) navigator.vibrate(50);
@@ -1578,6 +1785,7 @@
       playNotifSound();
       if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
       patchUserDoc(cravingPatch);
+      saveCachedState(userUid, state);
       render();
       renderChart();
       showToast(`Перекур отложен: +${rewardMins} мин силы 💪`, 'good');
@@ -1659,6 +1867,7 @@
 
       // Точечная запись: только подтверждение вчерашнего дня
       patchUserDoc({ [`missedDayAck.${yesterday}`]: true });
+      saveCachedState(userUid, state);
       hideMissedDayBanner();
       render();
       renderChart();
@@ -1781,108 +1990,191 @@
       }
     };
 
+    // --- ПОКАЗ ЭКРАНОВ И ПРОФИЛЯ В ШАПКЕ ---
+    const applyUserProfile = (displayName, photoURL) => {
+      const nameEl = $('userName');
+      if (nameEl) nameEl.textContent = (displayName || '').split(' ')[0] || 'Пользователь';
+      const avatarEl = $('userAvatar');
+      if (!avatarEl) return;
+      if (photoURL) {
+        // Битая/недоступная аватарка (офлайн) просто прячется — вид не портит
+        avatarEl.onerror = () => { avatarEl.style.display = 'none'; };
+        avatarEl.src = photoURL;
+        avatarEl.style.display = 'block';
+      } else {
+        avatarEl.removeAttribute('src');
+        avatarEl.style.display = 'none';
+      }
+    };
+
+    const showMainApp = () => {
+      $('authScreen').classList.add('hidden');
+      $('mainApp').classList.remove('hidden');
+    };
+
+    const showAuthScreen = () => {
+      $('authScreen').classList.remove('hidden');
+      $('mainApp').classList.add('hidden');
+    };
+
+    // Единая нормализация полей state по умолчанию.
+    // Используется и при приходе снапшота из Firestore, и при мгновенной
+    // подстановке снимка из localStorage — чтобы рендер не падал на старых данных.
+    const applyStateDefaults = (raw) => {
+      const st = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+
+      // ЗАЩИТА ОТ СТАРЫХ ДАННЫХ:
+      // Если дат нет или они битые ('' / NaN), ставим дефолтные
+      if (!st.settings || !isValidISODate(st.settings.startDate) || !isValidISODate(st.settings.deadline)) {
+        st.settings = {
+          price: DEFAULT_PACK_PRICE,
+          baseline: 20,
+          startDate: getTodayISO(),
+          deadline: addDays(getTodayISO(), 60)
+        };
+      }
+      // Единая цена пачки по умолчанию (0 не подменяем)
+      if (st.settings.price === null || st.settings.price === undefined || Number.isNaN(Number(st.settings.price))) {
+        st.settings.price = DEFAULT_PACK_PRICE;
+      }
+      // ЗАЩИТА ДЛЯ РАСПИСАНИЯ (старые данные)
+      if (!st.settings.schedule) {
+        st.settings.schedule = {
+          0: { start: 6, end: 23 },
+          1: { start: 6, end: 23 },
+          2: { start: 6, end: 23 },
+          3: { start: 6, end: 23 },
+          4: { start: 6, end: 23 },
+          5: { start: 6, end: 23 },
+          6: { start: 6, end: 23 }
+        };
+      }
+      if (!st.smoked) st.smoked = {};
+      if (st.timerEndTime === undefined) st.timerEndTime = null;
+      // ДОБАВЛЕНО: защита для статистики воли
+      if (!st.willpower) st.willpower = { totalStrength: 0, totalWeakness: 0, daily: {} };
+      if (!st.willpower.daily) st.willpower.daily = {};
+      if (st.lastWillpowerOp === undefined) st.lastWillpowerOp = null;
+      // Метка «живого» учёта силы за ожидание (защита от повторного начисления)
+      if (st.liveStrengthCreditedUntil === undefined) st.liveStrengthCreditedUntil = null;
+      if (st.liveCreditedMinutes === undefined) st.liveCreditedMinutes = 0;
+      if (st.liveCreditedDate === undefined) st.liveCreditedDate = null;
+      if (st.lastLiveOp === undefined) st.lastLiveOp = null;
+      if (!st.missedDayAck) st.missedDayAck = {};
+
+      return st;
+    };
+
+    // --- ПОДПИСКА НА ДОКУМЕНТ ПОЛЬЗОВАТЕЛЯ ---
+    // Вынесено в отдельную функцию: та же подписка используется и при
+    // оптимистичном офлайн-старте, и после ответа onAuthStateChanged.
+    const listenUserDoc = (uid) => {
+      // Защита от дублирования: уже слушаем именно этого пользователя
+      if (unsubscribeSnapshot && userUid === uid) return;
+      // Загружаем данные (сначала снимаем предыдущую подписку, чтобы не плодить слушателей)
+      detachSnapshot();
+      userUid = uid;
+      hasLoadedSnapshot = false; // ждём первый снапшот этого пользователя
+      unsubscribeSnapshot = onSnapshot(doc(db, "users", uid), (docSnap) => {
+        // Локальное эхо собственных записей игнорируем: локальный UI уже обновлён
+        // оптимистично, а серверную версию применим следующим снапшотом.
+        // Иначе ещё не доехавшая запись затирала бы чужие данные.
+        if (hasLoadedSnapshot && docSnap.metadata.hasPendingWrites) return;
+        // Первый снапшот получен — только после него разрешены фоновые авто-записи
+        hasLoadedSnapshot = true;
+
+        if (docSnap.exists()) {
+          // Свежие данные с сервера + та же нормализация, что и для кэша
+          state = applyStateDefaults(docSnap.data());
+
+          // ИСТОРИЯ ЦЕН ПАЧКИ: у старых данных её нет — инициализируем записью
+          // на дату старта с текущей ценой, чтобы прошлая история не поменялась
+          const hadPriceHistory = !!(state.priceHistory
+            && typeof state.priceHistory === 'object'
+            && !Array.isArray(state.priceHistory)
+            && Object.keys(state.priceHistory).length);
+          ensurePriceHistory();
+          // Миграция истории цен — точечно, только поле priceHistory.
+          if (!hadPriceHistory) patchUserDoc({ priceHistory: state.priceHistory });
+
+        } else {
+          // Если новый пользователь — создаем дефолт
+          state = {
+            settings: { price: DEFAULT_PACK_PRICE, baseline: 20, startDate: getTodayISO(), deadline: addDays(getTodayISO(), 60) },
+            // История цен пачки: стартуем с текущей цены на дату старта
+            priceHistory: { [getTodayISO()]: DEFAULT_PACK_PRICE },
+            smoked: {},
+            timerEndTime: null,
+            // ДОБАВЛЕНО: изначальная статистика воли
+            willpower: { totalStrength: 0, totalWeakness: 0, daily: {} },
+            liveStrengthCreditedUntil: null,
+            liveCreditedMinutes: 0,
+            liveCreditedDate: null,
+            lastLiveOp: null
+          };
+          // Новый пользователь: единственное место с setDoc(..., { merge: true }).
+          createUserDoc();
+        }
+        // Свежий снимок состояния — для мгновенного старта при следующем открытии
+        saveCachedState(userUid, state);
+        render();
+        renderChart();
+        // Быстрые действия PWA (?action=smoke / ?action=craving) — только после загрузки данных
+        handlePwaAction();
+        // Проверяем, не истек ли таймер, пока вкладка была закрыта
+        checkAndCatchUpTimer();
+      }, (err) => {
+        // Слушатель мог стартовать до подтверждения auth (офлайн-старт) и упасть
+        // по правилам безопасности — сбрасываем хэндл, чтобы подписаться после auth.
+        console.warn('Snapshot error:', err && err.code ? err.code : err);
+        if (!authConfirmedUid) unsubscribeSnapshot = null;
+      });
+    };
+
+    // --- ОПТИМИСТИЧНЫЙ ОФЛАЙН-СТАРТ (до ответа onAuthStateChanged) ---
+    // Мгновенно показываем #mainApp по профилю из localStorage, не дожидаясь
+    // сетевого таймаута Firebase Auth. Firestore отдаст данные из IndexedDB-кэша.
+    (() => {
+      const cachedUser = readLastUser();
+      if (!cachedUser || !cachedUser.uid) return;
+      applyUserProfile(cachedUser.displayName, cachedUser.photoURL);
+      showMainApp();
+
+      // МГНОВЕННЫЙ СНИМОК: цифры, таймер и график рисуем сразу из localStorage,
+      // не дожидаясь ответа Firestore — экран готов за ~0.05 сек даже офлайн.
+      const cachedState = loadCachedState(cachedUser.uid);
+      if (cachedState) {
+        state = applyStateDefaults(cachedState);
+        if (!userUid) userUid = cachedUser.uid;
+        render();
+        renderChart();
+        // Таймер до следующей сигареты — тоже сразу, по сохранённому state
+        if (state.timerEndTime && state.timerEndTime > Date.now()) {
+          timerEndTime = state.timerEndTime;
+          startTimerDisplay();
+        }
+      }
+
+      listenUserDoc(cachedUser.uid);
+    })();
+
     // --- ИНИЦИАЛИЗАЦИЯ АВТОРИЗАЦИИ ---
     onAuthStateChanged(auth, (user) => {
       if (user) {
-        userUid = user.uid;
-        $('authScreen').classList.add('hidden');
-        $('mainApp').classList.remove('hidden');
-
-        $('userName').textContent = user.displayName?.split(' ')[0] || 'Пользователь';
-        if (user.photoURL) {
-          $('userAvatar').src = user.photoURL;
-          $('userAvatar').style.display = 'block';
-        }
-
-        // Загружаем данные (сначала снимаем предыдущую подписку, чтобы не плодить слушателей)
-        detachSnapshot();
-        hasLoadedSnapshot = false; // ждём первый снапшот этого пользователя
-        unsubscribeSnapshot = onSnapshot(doc(db, "users", user.uid), (docSnap) => {
-          // Локальное эхо собственных записей игнорируем: локальный UI уже обновлён
-          // оптимистично, а серверную версию применим следующим снапшотом.
-          // Иначе ещё не доехавшая запись затирала бы чужие данные.
-          if (hasLoadedSnapshot && docSnap.metadata.hasPendingWrites) return;
-          // Первый снапшот получен — только после него разрешены фоновые авто-записи
-          hasLoadedSnapshot = true;
-
-          if (docSnap.exists()) {
-            state = docSnap.data();
-
-            // ЗАЩИТА ОТ СТАРЫХ ДАННЫХ:
-            // Если дат нет или они битые ('' / NaN), ставим дефолтные
-            if (!state.settings || !isValidISODate(state.settings.startDate) || !isValidISODate(state.settings.deadline)) {
-              state.settings = {
-                price: DEFAULT_PACK_PRICE,
-                baseline: 20,
-                startDate: getTodayISO(),
-                deadline: addDays(getTodayISO(), 60)
-              };
-            }
-            // Единая цена пачки по умолчанию (0 не подменяем)
-            if (state.settings.price === null || state.settings.price === undefined || Number.isNaN(Number(state.settings.price))) {
-              state.settings.price = DEFAULT_PACK_PRICE;
-            }
-            // ЗАЩИТА ДЛЯ РАСПИСАНИЯ (старые данные)
-            if (!state.settings.schedule) {
-              state.settings.schedule = {
-                0: { start: 6, end: 23 },
-                1: { start: 6, end: 23 },
-                2: { start: 6, end: 23 },
-                3: { start: 6, end: 23 },
-                4: { start: 6, end: 23 },
-                5: { start: 6, end: 23 },
-                6: { start: 6, end: 23 }
-              };
-            }
-            if (!state.smoked) state.smoked = {};
-            if (state.timerEndTime === undefined) state.timerEndTime = null;
-            // ДОБАВЛЕНО: защита для статистики воли
-            if (!state.willpower) state.willpower = { totalStrength: 0, totalWeakness: 0, daily: {} };
-            if (state.lastWillpowerOp === undefined) state.lastWillpowerOp = null;
-            // Метка «живого» учёта силы за ожидание (защита от повторного начисления)
-            if (state.liveStrengthCreditedUntil === undefined) state.liveStrengthCreditedUntil = null;
-            if (state.liveCreditedMinutes === undefined) state.liveCreditedMinutes = 0;
-            if (state.liveCreditedDate === undefined) state.liveCreditedDate = null;
-            if (state.lastLiveOp === undefined) state.lastLiveOp = null;
-            if (!state.missedDayAck) state.missedDayAck = {};
-
-            // ИСТОРИЯ ЦЕН ПАЧКИ: у старых данных её нет — инициализируем записью
-            // на дату старта с текущей ценой, чтобы прошлая история не поменялась
-            const hadPriceHistory = !!(state.priceHistory
-              && typeof state.priceHistory === 'object'
-              && !Array.isArray(state.priceHistory)
-              && Object.keys(state.priceHistory).length);
-            ensurePriceHistory();
-            // Миграция истории цен — точечно, только поле priceHistory
-            if (!hadPriceHistory) patchUserDoc({ priceHistory: state.priceHistory });
-
-          } else {
-            // Если новый пользователь — создаем дефолт
-            state = {
-              settings: { price: DEFAULT_PACK_PRICE, baseline: 20, startDate: getTodayISO(), deadline: addDays(getTodayISO(), 60) },
-              // История цен пачки: стартуем с текущей цены на дату старта
-              priceHistory: { [getTodayISO()]: DEFAULT_PACK_PRICE },
-              smoked: {},
-              timerEndTime: null,
-              // ДОБАВЛЕНО: изначальная статистика воли
-              willpower: { totalStrength: 0, totalWeakness: 0, daily: {} },
-              liveStrengthCreditedUntil: null,
-              liveCreditedMinutes: 0,
-              liveCreditedDate: null,
-              lastLiveOp: null
-            };
-            // Новый пользователь: единственное место с setDoc(..., { merge: true })
-            createUserDoc();
-          }
-          render();
-          renderChart();
-          // Быстрые действия PWA (?action=smoke / ?action=craving) — только после загрузки данных
-          handlePwaAction();
-          // Проверяем, не истек ли таймер, пока вкладка была закрыта
-          checkAndCatchUpTimer();
-        });
+        authConfirmedUid = user.uid;
+        saveLastUser(user); // профиль для мгновенного офлайн-старта
+        applyUserProfile(user.displayName, user.photoURL);
+        showMainApp();
+        // Если подписка уже идёт (оптимистичный старт с тем же uid) — не дублируем
+        listenUserDoc(user.uid);
       } else {
-        // Выход из аккаунта: снимаем подписку и таймер, чтобы не писать в чужой документ
+        // Выход из аккаунта / сессия отозвана
+        authConfirmedUid = null;
+        // Офлайн: подтвердить сессию нельзя (сетевой таймаут) — оставляем
+        // оптимистично показанный экран и локальные данные пользователя
+        if (readLastUser() && !navigator.onLine) return;
+        clearLastUser();
+        // Снимаем подписку и таймер, чтобы не писать в чужой документ
         detachSnapshot();
         if (timerInterval) {
           clearInterval(timerInterval);
@@ -1892,35 +2184,88 @@
         hasLoadedSnapshot = false;
         userUid = null;
         state = null;
-        $('authScreen').classList.remove('hidden');
-        $('mainApp').classList.add('hidden');
+        showAuthScreen();
       }
     });
 
     // --- ОБРАБОТЧИКИ ---
     $('startLoginBtn').onclick = () => signInWithPopup(auth, provider).catch(e => alert(e.message));
+
+    // --- ВХОД ПО EMAIL И ПАРОЛЮ ---
+    // Нужен для настольного .exe и мобильного .apk: signInWithPopup во встроенном
+    // webview часто не открывается, а обычная форма работает всегда.
+    (() => {
+      const form = $('emailLoginForm');
+      if (!form) return;
+      const btn = $('emailLoginBtn');
+      const errorEl = $('authError');
+      const btnLabel = btn ? btn.textContent : 'Войти по Email';
+
+      const showError = (text) => {
+        if (errorEl) errorEl.textContent = text || '';
+      };
+
+      // Понятные русские тексты вместо кодов ошибок Firebase
+      const errorText = (code) => {
+        switch (code) {
+          case 'auth/invalid-email':
+            return 'Некорректный адрес Email.';
+          case 'auth/missing-password':
+          case 'auth/missing-email':
+            return 'Введите Email и пароль.';
+          case 'auth/invalid-credential':
+          case 'auth/invalid-login-credentials':
+          case 'auth/wrong-password':
+          case 'auth/user-not-found':
+            return 'Неверный Email или пароль.';
+          case 'auth/user-disabled':
+            return 'Аккаунт заблокирован.';
+          case 'auth/too-many-requests':
+            return 'Слишком много попыток входа. Попробуйте позже.';
+          case 'auth/network-request-failed':
+            return 'Нет сети. Проверьте подключение и повторите.';
+          case 'auth/operation-not-allowed':
+            return 'Вход по Email и паролю выключен в Firebase Console.';
+          default:
+            return 'Не удалось войти. Проверьте Email, пароль и подключение к сети.';
+        }
+      };
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (btn && btn.disabled) return;
+
+        const email = $('loginEmailInput').value.trim();
+        const password = $('loginPasswordInput').value;
+        showError('');
+
+        if (!email || !password) {
+          showError('Введите Email и пароль.');
+          return;
+        }
+
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = 'Вход...';
+        }
+
+        try {
+          // Успех обработает onAuthStateChanged: покажет #mainApp и сохранит lastUser
+          await signInWithEmailAndPassword(auth, email, password);
+        } catch (err) {
+          showError(errorText(err && err.code));
+        } finally {
+          // Разблокируем кнопку и в случае успеха — чтобы после «Выйти»
+          // форма на экране входа снова была рабочей
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = btnLabel;
+          }
+        }
+      });
+    })();
+
     // --- ОЧИСТКА ИСТОРИИ (ЖЕСТКАЯ ПРИВЯЗКА) ---
-    // Сброс только статуса силы воли
-    document.getElementById('resetWillpowerBtn').onclick = () => {
-      if (confirm('Обнулить всю статистику силы и слабости?')) {
-        state.willpower = { totalStrength: 0, totalWeakness: 0, daily: {} };
-        state.lastWillpowerOp = null;
-        // Сбрасываем и учёт интервала — откатывать больше нечего
-        state.lastLiveOp = null;
-        state.liveCreditedMinutes = 0;
-        state.liveCreditedDate = null;
-        // Точечная запись: обнуляем только статистику воли и метки интервала
-        patchUserDoc({
-          willpower: { totalStrength: 0, totalWeakness: 0, daily: {} },
-          lastWillpowerOp: null,
-          lastLiveOp: null,
-          liveCreditedMinutes: 0,
-          liveCreditedDate: null
-        });
-        render();
-        showToast('Статистика воли сброшена', 'good');
-      }
-    };
     // «Всё обнулено»: настройки сохраняем, статистику и таймеры обнуляем
     const clearBtn = document.getElementById('clearHistoryBtn');
     if (clearBtn) {
@@ -2028,6 +2373,7 @@
           }).catch(e => console.error("Reset fallback error:", e));
         }
 
+        saveCachedState(userUid, state);
         render();
         renderChart();
         syncBackfillDateBounds();
@@ -2037,6 +2383,8 @@
       console.log("Кнопка не найдена в HTML!");
     }
     $('logoutBtn').onclick = () => {
+      clearLastUser(); // иначе офлайн-старт снова покажет приложение после выхода
+      clearCachedState(userUid); // снимок состояния этого пользователя больше не нужен
       detachSnapshot(); // отписываемся от onSnapshot до выхода из аккаунта
       signOut(auth).catch(e => console.error('Logout error:', e));
     };
@@ -2192,6 +2540,7 @@
         settings: state.settings,
         priceHistory: state.priceHistory
       });
+      saveCachedState(userUid, state);
       render();
       renderChart();
       syncBackfillDateBounds();
@@ -2208,13 +2557,35 @@
       if (d > getTodayISO()) return showToast('Дата в будущем', 'bad');
       if (!state.smoked[d]) state.smoked[d] = [];
 
-      // Добавляем n записей с временем 12:00 указанного дня
+      // Добавляем n записей в районе полудня указанного дня.
+      // Каждый таймстамп строго уникален и не совпадает с уже сохранёнными,
+      // иначе arrayUnion молча проигнорирует повторы и повторное нажатие
+      // «Добавить» для той же даты не создаст новых записей.
       const baseTs = new Date(d + 'T12:00:00').getTime();
+      const dayStartTs = new Date(d + 'T00:00:00').getTime();
+      const dayEndTs = dayStartTs + 86400000 - 1000;
+      const dayExisting = Array.isArray(state.smoked[d]) ? state.smoked[d] : [];
+      const usedTs = new Set(dayExisting.filter(v => typeof v === 'number' && Number.isFinite(v)));
+      const maxExistingTs = usedTs.size ? Math.max(...usedTs) : 0;
+
+      // Старт — полдень + смещение на базе текущего времени, но всегда
+      // позже последнего записанного таймстампа этого дня
+      let cursor = Math.max(baseTs + (Date.now() % 3600000), maxExistingTs + 1000);
+      if (cursor > dayEndTs) cursor = baseTs;
+
       const newTimestamps = [];
       for (let i = 0; i < n; i++) {
-        const ts = baseTs + i * 1000;
+        while (usedTs.has(cursor)) cursor += 1000;
+        if (cursor > dayEndTs) {
+          // Полдень исчерпан — переносим остаток в начало этого же дня
+          cursor = dayStartTs + (cursor - dayEndTs);
+          while (usedTs.has(cursor)) cursor += 1000;
+        }
+        const ts = cursor;
+        usedTs.add(ts);
         state.smoked[d].push(ts);
         newTimestamps.push(ts);
+        cursor = ts + 1000;
       }
 
       // Точечная запись: к массиву дня добавляются только новые таймстампы
@@ -2237,6 +2608,7 @@
       }
 
       patchUserDoc(backfillPatch);
+      saveCachedState(userUid, state);
       render();
       renderChart();
       renderMissedDayBanner();
@@ -2304,6 +2676,189 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => t.className = 'toast ' + type, 2500);
     };
+
+    // --- НАТИВНОЕ АВТООБНОВЛЕНИЕ (только Android APK) ---
+    // В браузере и PWA весь блок обновлений выключен.
+    const UPDATE_LATER_KEY = 'kurilka_update_skipped'; // версия, которую отложили
+    const isNativeApp = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+
+    // Сравнение версий: 1 — a новее b, -1 — a старее b, 0 — равны
+    const compareSemver = (a, b) => {
+      const parse = (v) => String(v || '').trim().replace(/^v/i, '').split('-')[0].split('.');
+      const pa = parse(a);
+      const pb = parse(b);
+      const len = Math.max(pa.length, pb.length);
+      for (let i = 0; i < len; i++) {
+        const na = parseInt(pa[i], 10) || 0;
+        const nb = parseInt(pb[i], 10) || 0;
+        if (na > nb) return 1;
+        if (na < nb) return -1;
+      }
+      return 0;
+    };
+
+    let pendingUpdate = null;      // { version, url } — найденное обновление
+    let updateDownloading = false; // защита от повторного нажатия «Обновить»
+
+    const setUpdateStatus = (text, isError = false) => {
+      const el = $('updateStatus');
+      if (!el) return;
+      el.textContent = text || '';
+      el.style.color = isError ? 'var(--danger)' : 'var(--muted)';
+    };
+
+    const hideUpdateBanner = () => {
+      const banner = $('updateBanner');
+      if (banner) banner.classList.add('hidden');
+    };
+
+    const showUpdateBanner = (version) => {
+      const banner = $('updateBanner');
+      if (!banner) return;
+      const text = $('updateBannerText');
+      if (text) text.textContent = `Доступно обновление v${version}`;
+      const btn = $('updateNowBtn');
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Обновить';
+      }
+      banner.classList.remove('hidden');
+    };
+
+    // Запрос последнего релиза на GitHub (только нативная платформа)
+    const checkForUpdates = async ({ silent = false } = {}) => {
+      if (!isNativeApp()) return null;
+      if (!silent) setUpdateStatus('Проверяю обновления...');
+
+      try {
+        const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, {
+          headers: { Accept: 'application/vnd.github+json' },
+          cache: 'no-store'
+        });
+        if (!res.ok) throw new Error(`GitHub вернул ${res.status}`);
+        const release = await res.json();
+
+        const version = String(release.tag_name || '').replace(/^v/i, '').trim();
+        if (!version) throw new Error('в релизе нет tag_name');
+
+        if (compareSemver(version, APP_VERSION) <= 0) {
+          pendingUpdate = null;
+          hideUpdateBanner();
+          setUpdateStatus(`У вас последняя версия (v${APP_VERSION})`);
+          if (!silent) showToast('Обновлений нет', 'good');
+          return null;
+        }
+
+        const asset = (release.assets || []).find(a => /\.apk$/i.test(a.name || '') && a.browser_download_url);
+        if (!asset) {
+          setUpdateStatus(`Есть версия v${version}, но в релизе нет APK`, true);
+          if (!silent) showToast('В релизе нет APK', 'bad');
+          return null;
+        }
+
+        pendingUpdate = { version, url: asset.browser_download_url };
+        setUpdateStatus(`Доступна версия v${version}`);
+        // При старте не навязываем баннер, если эту версию уже отложили
+        let skipped = null;
+        try { skipped = localStorage.getItem(UPDATE_LATER_KEY); } catch (e) { skipped = null; }
+        if (silent && skipped === version) return pendingUpdate;
+        showUpdateBanner(version);
+        return pendingUpdate;
+      } catch (e) {
+        console.log('Проверка обновлений не удалась:', e);
+        setUpdateStatus('Не удалось проверить обновления', true);
+        return null;
+      }
+    };
+
+    // Прогресс скачивания приходит из нативного плагина
+    const bindAndroidUpdaterListener = () => {
+      const plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AndroidUpdater;
+      if (!plugin || !plugin.addListener) return;
+      plugin.addListener('downloadProgress', (data) => {
+        const percent = Math.max(0, Math.min(100, Math.round(Number(data && data.percent) || 0)));
+        const btn = $('updateNowBtn');
+        if (btn) btn.textContent = `Загрузка: ${percent}%...`;
+        setUpdateStatus(`Загрузка: ${percent}%...`);
+      });
+    };
+
+    // «Обновить»: качаем APK нативно и открываем системное окно установки
+    const startUpdate = async () => {
+      if (updateDownloading) return;
+      const plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AndroidUpdater;
+      if (!plugin) {
+        showToast('Обновление доступно только в Android-приложении', 'bad');
+        return;
+      }
+      if (!pendingUpdate) {
+        await checkForUpdates();
+        if (!pendingUpdate) return;
+      }
+
+      updateDownloading = true;
+      const btn = $('updateNowBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Загрузка: 0%...';
+      }
+      setUpdateStatus('Загрузка: 0%...');
+
+      try {
+        await plugin.downloadAndInstall({ url: pendingUpdate.url });
+        setUpdateStatus('Открываю установщик Android...');
+        showToast('Открываю установщик', 'good');
+      } catch (e) {
+        console.log('Автообновление не удалось:', e);
+        setUpdateStatus('Не удалось скачать обновление', true);
+        showToast('Не удалось скачать обновление', 'bad');
+      } finally {
+        updateDownloading = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Обновить';
+        }
+      }
+    };
+
+    // Инициализация блока обновлений: в браузере и PWA не делает ничего
+    const initNativeUpdater = () => {
+      if (!isNativeApp()) return;
+
+      const versionLabel = $('updateVersionLabel');
+      if (versionLabel) versionLabel.textContent = `Версия ${APP_VERSION}`;
+      const settingsBlock = $('updateSettingsBlock');
+      if (settingsBlock) settingsBlock.classList.remove('hidden');
+
+      bindAndroidUpdaterListener();
+
+      const nowBtn = $('updateNowBtn');
+      if (nowBtn) nowBtn.onclick = () => startUpdate();
+
+      const laterBtn = $('updateLaterBtn');
+      if (laterBtn) laterBtn.onclick = () => {
+        if (pendingUpdate) {
+          try { localStorage.setItem(UPDATE_LATER_KEY, pendingUpdate.version); } catch (e) { /* ignore */ }
+        }
+        hideUpdateBanner();
+      };
+
+      const checkBtn = $('checkUpdatesBtn');
+      if (checkBtn) checkBtn.onclick = () => checkForUpdates({ silent: false });
+
+      // Тихая проверка при старте: баннер появится только если версия новее
+      setTimeout(() => { checkForUpdates({ silent: true }); }, 1500);
+    };
+
+    initNativeUpdater();
+
+    // Версия и дата сборки мелким шрифтом внизу окна настроек
+    const initVersionFooter = () => {
+      const label = $('appVersionFooter');
+      if (label) label.textContent = `Версия ${APP_VERSION} • ${APP_BUILD_DATE}`;
+    };
+
+    initVersionFooter();
 
     // Автопрокрутка графика к сегодняшнему дню
     const scrollChartToToday = () => {
@@ -2386,12 +2941,46 @@
       }
     });
 
-    // Регистрация Service Worker для PWA
+    // Регистрация Service Worker для PWA + принудительное обновление
     if ('serviceWorker' in navigator) {
+      let swRegistration = null; // объект регистрации (нужен для reg.update())
+      let refreshing = false;    // защита от бесконечной перезагрузки по controllerchange
+      // Была ли страница под управлением SW ещё ДО регистрации:
+      // при первой установке clients.claim() тоже вызывает controllerchange,
+      // и перезагружаться в этом случае не нужно (иначе лишний цикл).
+      const hadController = !!navigator.serviceWorker.controller;
+
+      // Просим браузер проверить, не вышла ли новая версия sw.js
+      const checkSwUpdate = () => {
+        if (!swRegistration) return;
+        swRegistration.update().catch((e) => console.log('SW update error:', e));
+      };
+
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/sw.js')
-          .then((reg) => console.log('SW зарегистрирован:', reg.scope))
+          .then((reg) => {
+            swRegistration = reg;
+            console.log('SW зарегистрирован:', reg.scope);
+            // Сразу после загрузки проверяем обновление — PWA не должна жить на старом коде
+            checkSwUpdate();
+          })
           .catch((e) => console.log('SW не зарегистрирован:', e));
+      });
+
+      // Вернулись на вкладку / развернули PWA — снова проверяем обновление
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) checkSwUpdate();
+      });
+
+      // Новый SW активировался (skipWaiting + clients.claim) — перезагружаемся
+      // ровно один раз, чтобы страница не работала поверх устаревшего кэша.
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        // Первая установка: страница не была под управлением SW —
+        // перезагружаться не нужно, работаем на уже загруженном коде
+        if (!hadController) return;
+        if (refreshing) return;
+        refreshing = true;
+        window.location.reload();
       });
     }
 

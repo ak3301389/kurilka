@@ -1,0 +1,9 @@
+{
+  "appId": "ru.kurilka.app",
+  "appName": "Курилка",
+  "webDir": "www",
+  "backgroundColor": "#0f172a",
+  "server": {
+    "androidScheme": "https"
+  }
+}
