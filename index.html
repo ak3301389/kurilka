@@ -681,10 +681,13 @@
       margin-top: 8px;
     }
 
+    /* ПОДЛОЖКА МОДАЛОК: плотное затемнение + размытие, чтобы главный экран не просвечивал */
     .modal-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.6);
+      background: rgba(6, 11, 22, 0.88);
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -730,13 +733,20 @@
       align-items: flex-start;
       overflow-y: auto;
       z-index: 950;
+      background: rgba(6, 11, 22, 0.88);
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
     }
 
+    /* Карточка настроек: полностью непрозрачный плотный фон — фон приложения не просвечивает */
     .settings-card {
       position: relative;
       width: 100%;
       max-width: 380px;
       padding: 20px 16px;
+      background: #151f33;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color-scheme: dark;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
     }
 
