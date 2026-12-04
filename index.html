@@ -3092,9 +3092,12 @@
           return null;
         }
 
-        // Windows — установщик .exe (Kurilka.exe), Android — .apk
-        const assetPattern = windows ? /\.exe$/i : /\.apk$/i;
-        const asset = (release.assets || []).find(a => assetPattern.test(a.name || '') && a.browser_download_url);
+        // Windows — установщик Kurilka-Setup.exe (в старых релизах — Kurilka.exe), Android — .apk
+        const assets = (release.assets || []).filter(a => a && a.browser_download_url);
+        const pickAsset = (pattern) => assets.find(a => pattern.test(a.name || ''));
+        const asset = windows
+          ? (pickAsset(/-Setup\.exe$/i) || pickAsset(/\.exe$/i))
+          : pickAsset(/\.apk$/i);
         if (!asset) {
           const missing = windows ? 'установщика EXE' : 'APK';
           setUpdateStatus(`Есть версия v${version}, но в релизе нет ${missing}`, true);

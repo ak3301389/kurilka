@@ -166,7 +166,7 @@ const launchWinInstaller = () => {
 };
 
 /**
- * Скачивает новый Kurilka.exe в os.tmpdir() и запускает установщик.
+ * Скачивает новый установщик Kurilka-Setup.exe в os.tmpdir() и запускает его.
  * url — browser_download_url ассета релиза; redirect: 'follow' нужен, потому
  * что GitHub Releases отдаёт файл редиректом на objects.githubusercontent.com.
  */

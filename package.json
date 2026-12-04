@@ -42,7 +42,7 @@
       "allowToChangeInstallationDirectory": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "artifactName": "Kurilka.exe"
+      "artifactName": "Kurilka-Setup.exe"
     }
   },
   "keywords": [

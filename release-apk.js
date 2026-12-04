@@ -6,10 +6,11 @@
  *      в package.json (version + buildDate), index.html (APP_VERSION + APP_BUILD_DATE)
  *      и android/app/build.gradle (versionCode + versionName).
  *   2. Освобождает dist/ от прошлых сборок: занятый (запущенный) .exe уводится в сторону.
- *   3. Собирает Windows-версию установщиком nsis: npm run build:win -> dist/Kurilka.exe
+ *   3. Собирает Windows-версию установщиком nsis: npm run build:win -> dist/Kurilka-Setup.exe
  *      (если dist/ занят — автоматически собирает в резервный dist/win-build).
  *   4. Синхронизирует web-часть и собирает Android APK -> dist/Kurilka.apk.
- *   5. Публикует релиз на GitHub: gh release create v<ver> dist/Kurilka.apk dist/Kurilka.exe.
+ *   5. Публикует релиз на GitHub:
+ *      gh release create v<ver> dist/Kurilka.apk dist/Kurilka-Setup.exe [dist/latest.yml].
  *
  * Использование:
  *   npm run release                      — версия + обе сборки + публикация
@@ -29,7 +30,13 @@ const GRADLE_FILE = path.join(ROOT, 'android', 'app', 'build.gradle');
 const DIST_DIR = path.join(ROOT, 'dist');
 const APK_SOURCE = path.join(ROOT, 'android', 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk');
 const APK_TARGET = path.join(DIST_DIR, 'Kurilka.apk');
-const EXE_TARGET = path.join(DIST_DIR, 'Kurilka.exe');
+// Установщик называется Kurilka-Setup.exe: имя Kurilka.exe занято самим приложением,
+// и nsis-установщик с тем же именем принимал запущенную сборку за себя («Не удалось закрыть Kurilka»).
+const EXE_TARGET = path.join(DIST_DIR, 'Kurilka-Setup.exe');
+// Прошлые релизы клали установщик в dist/Kurilka.exe — чистим, чтобы старый файл не уехал в релиз
+const LEGACY_EXE_TARGET = path.join(DIST_DIR, 'Kurilka.exe');
+// Метаданные electron-builder (нужны для electron-updater, если он когда-нибудь появится)
+const LATEST_YML = path.join(DIST_DIR, 'latest.yml');
 
 // Зеркало бинарников electron/electron-builder: прямая загрузка с GitHub часто отваливается
 const ELECTRON_MIRROR = process.env.ELECTRON_BUILDER_BINARIES_MIRROR || 'https://npmmirror.com/mirrors/electron/';
@@ -137,7 +144,7 @@ function updateVersions() {
 function prepareDist() {
   fs.mkdirSync(DIST_DIR, { recursive: true });
 
-  [EXE_TARGET, APK_TARGET].forEach((file) => {
+  [EXE_TARGET, LEGACY_EXE_TARGET, APK_TARGET].forEach((file) => {
     if (!fs.existsSync(file)) return;
 
     try {
@@ -263,14 +270,17 @@ function resolveEnv() {
 }
 
 /**
- * Самый свежий .exe каталога сборки. Каталоги win-*-unpacked пропускаем:
+ * Самый свежий установщик .exe каталога сборки. Каталоги win-*-unpacked пропускаем:
  * внутри них лежит Kurilka.exe самого приложения, а не установщик — для
  * релиза и автообновления нужен именно установщик из корня каталога сборки.
+ * Приоритет — файлам вида *-Setup.exe (Kurilka-Setup.exe), чтобы старый
+ * dist/Kurilka.exe от прошлых сборок не перебивал новый установщик.
  */
 function findNewestExe(dir) {
   const stack = [dir];
   const found = [];
   const depthOf = (file) => path.relative(dir, file).split(path.sep).length;
+  const isSetup = (file) => /-Setup\.exe$/i.test(file);
 
   while (stack.length) {
     const current = stack.pop();
@@ -288,11 +298,15 @@ function findNewestExe(dir) {
     });
   }
 
-  // Приоритет — файлам ближе к корню: nsis кладёт установщик прямо в output
-  return found.sort((a, b) => depthOf(a) - depthOf(b) || fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0] || null;
+  // Приоритет — установщику *-Setup.exe, затем файлам ближе к корню: nsis кладёт установщик прямо в output
+  return found.sort((a, b) =>
+    Number(isSetup(b)) - Number(isSetup(a)) ||
+    depthOf(a) - depthOf(b) ||
+    fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs
+  )[0] || null;
 }
 
-/** 3. Сборка Windows-установщика (nsis) -> dist/Kurilka.exe */
+/** 3. Сборка Windows-установщика (nsis) -> dist/Kurilka-Setup.exe */
 function buildWindows(env, options) {
   const distLocked = Boolean(options && options.distLocked);
   const buildEnv = {
@@ -340,7 +354,7 @@ function buildWindows(env, options) {
     log(`установщик забран из ${path.relative(ROOT, newest)}`);
   }
 
-  log(`EXE готов: dist/Kurilka.exe (${sizeMb(EXE_TARGET)} МБ, установщик nsis)`);
+  log(`EXE готов: dist/${path.basename(EXE_TARGET)} (${sizeMb(EXE_TARGET)} МБ, установщик nsis)`);
 }
 
 /** 4. Синхронизация web-части и сборка dist/Kurilka.apk */
@@ -363,12 +377,13 @@ function buildApk(env) {
   log(`APK готов: dist/Kurilka.apk (${sizeMb(APK_TARGET)} МБ)`);
 }
 
-/** 5. Публикация релиза на GitHub: тег v<ver>, ассеты APK и exe */
+/** 5. Публикация релиза на GitHub: тег v<ver>, ассеты APK, установщик и latest.yml (если есть) */
 function publish(version, buildDate) {
   const tag = `v${version}`;
-  const assets = [APK_TARGET, EXE_TARGET];
+  // latest.yml публикуем только если он есть в сборке (метаданные electron-updater)
+  const assets = [APK_TARGET, EXE_TARGET].concat(fs.existsSync(LATEST_YML) ? [LATEST_YML] : []);
 
-  const missing = assets.filter((file) => !fs.existsSync(file));
+  const missing = [APK_TARGET, EXE_TARGET].filter((file) => !fs.existsSync(file));
   if (missing.length) {
     throw new Error(`Не хватает файлов для релиза: ${missing.map((f) => path.relative(ROOT, f)).join(', ')}`);
   }
@@ -379,7 +394,9 @@ function publish(version, buildDate) {
     ...assets.map(quote),
     '--repo', REPO,
     '--title', quote(`Kurilka ${tag}`),
-    '--notes', quote(`Версия ${version} от ${buildDate}: Android APK и Windows-установщик (nsis)`)
+    '--notes', quote(
+      `Версия ${version} от ${buildDate}: Android APK (Kurilka.apk) и Windows-установщик (Kurilka-Setup.exe, nsis)`
+    )
   ].join(' ');
 
   runShell(commandLine, ROOT, process.env);
@@ -395,7 +412,7 @@ function main() {
   buildApk(env);
 
   if (NO_PUBLISH) {
-    log(`готово без публикации. Запустите: gh release create v${version} dist/Kurilka.apk dist/Kurilka.exe --repo ${REPO}`);
+    log(`готово без публикации. Запустите: gh release create v${version} dist/Kurilka.apk dist/Kurilka-Setup.exe --repo ${REPO}`);
     return;
   }
   publish(version, buildDate);
