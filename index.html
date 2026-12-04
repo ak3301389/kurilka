@@ -308,6 +308,75 @@
       padding: 12px;
     }
 
+    /* ТУМБЛЕР УВЕДОМЛЕНИЙ: зелёный акцент = ВКЛ, приглушённый серый = ВЫКЛ */
+    .notif-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .notif-toggle .notif-toggle-knob {
+      position: relative;
+      flex: 0 0 auto;
+      width: 38px;
+      height: 22px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.25);
+      transition: background 0.2s;
+    }
+
+    .notif-toggle .notif-toggle-knob::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.2s;
+    }
+
+    .notif-toggle.is-on {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(76, 175, 80, 0.35);
+    }
+
+    .notif-toggle.is-on .notif-toggle-knob {
+      background: rgba(0, 0, 0, 0.28);
+    }
+
+    .notif-toggle.is-on .notif-toggle-knob::after {
+      transform: translateX(16px);
+    }
+
+    /* Мини-тумблер в шапке: только состояние, без длинной подписи */
+    .notif-toggle-mini.is-on {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+    }
+
+    .notif-toggle-mini.is-off {
+      background: rgba(255, 255, 255, 0.15);
+      color: var(--muted);
+    }
+
     .hidden {
       display: none !important;
     }
@@ -742,7 +811,9 @@
       <div style="display:flex; gap:8px; align-items:center;">
         <button id="openSettingsBtn" class="btn-secondary" title="Настройки"
           style="width:auto; padding:8px 12px; font-size:14px; line-height:1;">⚙️</button>
-        <button id="pushBtn" class="btn-secondary" style="width:auto; padding:8px 12px; font-size:12px;">🔔</button>
+        <button id="pushBtn" class="btn-secondary notif-toggle-mini is-off" title="Уведомления: ВЫКЛ"
+          aria-pressed="false"
+          style="width:auto; padding:8px 12px; font-size:12px; line-height:1;">🔕 ВЫКЛ</button>
         <button id="logoutBtn" class="btn-secondary"
           style="width:auto; padding:8px 12px; font-size:12px;">Выйти</button>
       </div>
@@ -821,6 +892,13 @@
     <div class="card settings-card" id="settingsCard">
       <button class="modal-close" id="closeSettingsBtn" title="Закрыть">✕</button>
       <div class="card-title">Настройки</div>
+
+      <!-- ТУМБЛЕР УВЕДОМЛЕНИЙ: ВКЛ (зелёный) / ВЫКЛ (серый), состояние в localStorage -->
+      <button id="notifToggle" class="notif-toggle is-on" type="button" aria-pressed="true"
+        title="Системные уведомления и звук таймера">
+        <span class="notif-toggle-knob" aria-hidden="true"></span>
+        <span class="notif-toggle-label">🔔 Уведомления: ВКЛ</span>
+      </button>
       <div style="text-align: left; margin-bottom: 12px;">
         <label style="font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px;">Цена пачки (₽)</label>
         <input type="number" id="setPrice"
@@ -1553,12 +1631,10 @@
             if (window.lastNotifiedTimer !== timerEndTime) {
               window.lastNotifiedTimer = timerEndTime;
 
-              const audio = $('notifSound');
-              if (audio) { audio.currentTime = 0; audio.play().catch(e => { }); }
-              if ('Notification' in window && Notification.permission === 'granted') {
-                const title = 'Таймер завершён';
-                const opts = { body: 'Следующий перерыв доступен', icon: '/icon-192.png' };
-                navigator.serviceWorker?.ready.then(r => r.showNotification(title, opts)).catch(() => new Notification(title, opts));
+              // Звук и системное уведомление — только когда тумблер «ВКЛ»
+              if (isNotificationsEnabled()) {
+                playNotifSound();
+                sendSystemNotification('Таймер завершён', 'Следующий перерыв доступен — можно курить');
               }
             }
           } else {
@@ -1783,7 +1859,9 @@
     let cravingDurationMin = 5;        // столько минут зачтётся в силу воли
 
     // Звук уведомления играем, если браузер не блокирует воспроизведение
+    // и тумблер уведомлений включён (ВЫКЛ = полная тишина).
     const playNotifSound = () => {
+      if (!isNotificationsEnabled()) return;
       const audio = $('notifSound');
       if (!audio) return;
       try {
@@ -1854,7 +1932,11 @@
         cravingPatch.liveStrengthCreditedUntil = state.liveStrengthCreditedUntil;
       }
 
-      playNotifSound();
+      // Звук и системное уведомление — только если тумблер уведомлений включён
+      if (isNotificationsEnabled()) {
+        playNotifSound();
+        sendSystemNotification('Перекур отложен', `+${rewardMins} мин в силу воли 💪`);
+      }
       if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
       patchUserDoc(cravingPatch);
       saveCachedState(userUid, state);
@@ -2744,56 +2826,157 @@
       $('backfillCount').value = '';
     };
 
-    // --- ЛОГИКА КОЛОКОЛЬЧИКА (ЦВЕТ И РАЗРЕШЕНИЯ) ---
-    const updatePushBtnState = () => {
-      const btn = $('pushBtn');
-      if (!btn) return;
+    // --- ТУМБЛЕР УВЕДОМЛЕНИЙ (ВКЛ / ВЫКЛ) ---
+    // Состояние хранится в localStorage и общее для всех платформ.
+    // Ключ kurilka_notifications_enabled = 'true' | 'false'; если записи нет,
+    // уведомления включены (нативное приложение либо уже выданное разрешение).
+    const NOTIF_ENABLED_KEY = 'kurilka_notifications_enabled';
+    const NOTIF_ON_TEXT = '🔔 Уведомления: ВКЛ';
+    const NOTIF_OFF_TEXT = '🔕 Уведомления: ВЫКЛ';
 
-      if (!('Notification' in window)) {
-        btn.style.display = 'none'; // Скрываем, если браузер не поддерживает
-        return;
+    const readNotificationsFlag = () => {
+      try {
+        const raw = localStorage.getItem(NOTIF_ENABLED_KEY);
+        return raw === null ? null : raw === 'true';
+      } catch (e) {
+        return null;
+      }
+    };
+
+    const saveNotificationsFlag = (enabled) => {
+      try {
+        localStorage.setItem(NOTIF_ENABLED_KEY, enabled ? 'true' : 'false');
+      } catch (e) {
+        console.warn('Не удалось сохранить состояние уведомлений:', e);
+      }
+    };
+
+    // Проверки оболочки без промисов: нужны синхронно при первом рендере
+    const isNativeShell = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    const isDesktopShell = () => /KurilkaDesktop|Electron/i.test(navigator.userAgent || '');
+
+    // Тумблер включён? По умолчанию — да, если приложение нативное
+    // или браузер уже получил разрешение на уведомления.
+    const isNotificationsEnabled = () => {
+      const stored = readNotificationsFlag();
+      if (stored !== null) return stored;
+      if (isNativeShell() || isDesktopShell()) return true;
+      return 'Notification' in window && Notification.permission === 'granted';
+    };
+
+    // Отрисовка тумблера в настройках и мини-тумблера в шапке
+    const updatePushBtnState = () => {
+      const enabled = isNotificationsEnabled();
+
+      const toggle = $('notifToggle');
+      if (toggle) {
+        toggle.classList.toggle('is-on', enabled);
+        toggle.classList.toggle('is-off', !enabled);
+        toggle.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+        const label = toggle.querySelector('.notif-toggle-label');
+        if (label) label.textContent = enabled ? NOTIF_ON_TEXT : NOTIF_OFF_TEXT;
       }
 
-      if (Notification.permission === 'granted') {
-        btn.style.background = 'var(--accent)'; // Зеленый
-        btn.style.color = '#fff';
-        btn.style.border = 'none';
-        btn.innerHTML = '🔔 Вкл';
-      } else {
-        btn.style.background = 'rgba(255, 255, 255, 0.15)'; // Серый (как было)
-        btn.style.color = 'var(--text)';
-        btn.style.border = 'none';
-        btn.innerHTML = '🔔';
+      const btn = $('pushBtn');
+      if (btn) {
+        btn.classList.toggle('is-on', enabled);
+        btn.classList.toggle('is-off', !enabled);
+        btn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+        btn.title = enabled ? 'Уведомления: ВКЛ' : 'Уведомления: ВЫКЛ';
+        btn.textContent = enabled ? '🔔 ВКЛ' : '🔕 ВЫКЛ';
+      }
+    };
+
+    // Включение: спрашиваем системные разрешения (Android — плагин, браузер — API)
+    const requestNotificationsAccess = () => {
+      if (isNativeShell()) {
+        requestAndroidNotificationPermission();
+        return;
+      }
+      if (!('Notification' in window)) return;
+      if (Notification.permission !== 'default') return;
+      if (typeof Notification.requestPermission !== 'function') return;
+      try {
+        const res = Notification.requestPermission();
+        if (res && typeof res.catch === 'function') res.catch(() => { });
+      } catch (e) {
+        console.warn('Не удалось запросить разрешение на уведомления:', e);
       }
     };
 
     // Вызываем при загрузке
     updatePushBtnState();
 
-    // Обработчик нажатия
-    $('pushBtn').onclick = () => {
-      if (!('Notification' in window)) return showToast('Нет поддержки уведомлений', 'bad');
+    // Клик по тумблеру: ВКЛ <-> ВЫКЛ, состояние сохраняется в localStorage
+    const toggleNotifications = () => {
+      const next = !isNotificationsEnabled();
+      saveNotificationsFlag(next);
+      updatePushBtnState();
 
-      if (Notification.permission === 'granted') {
-        showToast('Уведомления уже включены! 🔔', 'good');
-        const audio = $('notifSound');
-        if (audio) { audio.currentTime = 0; audio.play().catch(e => { }); }
+      if (!next) {
+        showToast('Уведомления выключены 🔕', '');
         return;
       }
 
-      Notification.requestPermission().then(p => {
-        if (p === 'granted') {
-          showToast('Уведомления включены! 🔔', 'good');
-          updatePushBtnState(); // Красим кнопку в зеленый
+      // Включаем: запрашиваем системные разрешения (Android/браузер)
+      requestNotificationsAccess();
+      showToast('Уведомления включены 🔔', 'good');
 
-          // Проигрываем звук для проверки
-          const audio = $('notifSound');
-          if (audio) { audio.currentTime = 0; audio.play().catch(e => { }); }
-        } else {
-          showToast('Вы отклонили уведомления', 'bad');
-        }
-      });
+      // Короткий звук-подтверждение: сразу слышно, что звук работает
+      const audio = $('notifSound');
+      if (audio) {
+        audio.currentTime = 0;
+        const p = audio.play();
+        if (p && typeof p.catch === 'function') p.catch(() => { });
+      }
     };
+
+    // --- ЕДИНАЯ ОТПРАВКА СИСТЕМНЫХ УВЕДОМЛЕНИЙ ---
+    // Windows Electron -> POST /api/notify (main.js показывает системный toast);
+    // Android Capacitor -> нативный плагин AndroidUpdater.showNotification;
+    // обычный браузер -> Web Notification API.
+    const sendSystemNotification = async (title, body) => {
+      if (!isNotificationsEnabled()) return;
+
+      if (isNativeApp()) {
+        const plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AndroidUpdater;
+        if (!plugin || typeof plugin.showNotification !== 'function') return;
+        try {
+          const res = plugin.showNotification({ title, body });
+          if (res && typeof res.catch === 'function') res.catch(() => { });
+        } catch (e) {
+          console.warn('Не удалось показать системное уведомление (Android):', e);
+        }
+        return;
+      }
+
+      if (await isWindowsApp()) {
+        try {
+          await fetch('/api/notify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title, body })
+          });
+        } catch (e) {
+          console.warn('Не удалось показать системное уведомление (Windows):', e);
+        }
+        return;
+      }
+
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      try {
+        new Notification(title, { body, icon: './icon-192.png' });
+      } catch (e) {
+        console.warn('Не удалось показать системное уведомление (браузер):', e);
+      }
+    };
+
+    // Оба тумблера (в настройках и в шапке) переключают одно и то же состояние
+    const notifToggleEl = $('notifToggle');
+    if (notifToggleEl) notifToggleEl.onclick = () => toggleNotifications();
+
+    const pushBtnEl = $('pushBtn');
+    if (pushBtnEl) pushBtnEl.onclick = () => toggleNotifications();
 
     // Вспомогательный тост
     let toastTimer;

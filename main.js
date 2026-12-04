@@ -17,7 +17,11 @@ const path = require('node:path');
 const os = require('node:os');
 const { URL } = require('node:url');
 const { spawn } = require('node:child_process');
-const { app, BrowserWindow, shell, screen } = require('electron');
+const { app, BrowserWindow, shell, screen, Notification } = require('electron');
+
+// Windows 10/11 показывает toast-уведомления только приложению с AppUserModelID.
+// Значение совпадает с appId сборки (package.json -> build.appId).
+app.setAppUserModelId('ru.kurilka.app');
 
 // --- конфигурация ---------------------------------------------------------
 
@@ -124,7 +128,7 @@ const sendJson = (req, res, status, data) => {
   res.end(req.method === 'HEAD' ? undefined : payload);
 };
 
-/** Тело POST-запроса как JSON (здесь это только { url }). */
+/** Тело POST-запроса как JSON ({ url } для /api/win-update, { title, body } для /api/notify). */
 const readJsonBody = (req) => new Promise((resolve, reject) => {
   let raw = '';
 
@@ -215,10 +219,12 @@ const runWinUpdate = async (url) => {
 };
 
 /**
- * Служебные маршруты автообновления. Возвращает true, если запрос обработан.
+ * Служебные маршруты автообновления и системных уведомлений.
+ * Возвращает true, если запрос обработан.
  * GET  /api/is-electron       — маркер платформы для index.html
  * GET  /api/win-update-status — { state, percent, received, total, error }
  * POST /api/win-update        — { url } -> скачивание в фоне, прогресс в статусе
+ * POST /api/notify            — { title, body } -> системное уведомление Windows
  */
 const handleApiRoute = async (req, res, pathname) => {
   if (pathname === '/api/is-electron') {
@@ -232,6 +238,45 @@ const handleApiRoute = async (req, res, pathname) => {
 
   if (pathname === '/api/win-update-status') {
     sendJson(req, res, 200, { isElectron: true, ...winUpdate });
+    return true;
+  }
+
+  // Системное уведомление Windows. Звук notification.mp3 играет в рендерере,
+  // поэтому silent: true — иначе пользователь услышит двойной сигнал.
+  if (pathname === '/api/notify') {
+    if (req.method !== 'POST') {
+      sendJson(req, res, 405, { error: 'Method Not Allowed' });
+      return true;
+    }
+
+    let body;
+    try {
+      body = await readJsonBody(req);
+    } catch (err) {
+      sendJson(req, res, 400, { error: err.message });
+      return true;
+    }
+
+    const title = String((body && body.title) || '').trim() || 'Курилка';
+    const text = String((body && body.body) || '').trim();
+
+    if (!Notification.isSupported()) {
+      sendJson(req, res, 501, { error: 'Системные уведомления не поддерживаются' });
+      return true;
+    }
+
+    try {
+      new Notification({
+        title,
+        body: text,
+        icon: path.join(ROOT, 'icon.ico'),
+        silent: true
+      }).show();
+      sendJson(req, res, 200, { ok: true });
+    } catch (err) {
+      console.error('[notify] Не удалось показать уведомление:', err);
+      sendJson(req, res, 500, { error: err.message });
+    }
     return true;
   }
 
