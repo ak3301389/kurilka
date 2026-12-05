@@ -286,61 +286,85 @@
       padding: 12px;
     }
 
-    /* ТУМБЛЕР УВЕДОМЛЕНИЙ: зелёный акцент = ВКЛ, приглушённый серый = ВЫКЛ */
-    .notif-toggle {
+    /* СВИТЧ-ТУМБЛЕР: строка настройки — подпись слева, капсульный переключатель справа */
+    .switch-row {
       display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 10px;
+      justify-content: space-between;
+      gap: 12px;
       width: 100%;
       padding: 12px 14px;
       margin-bottom: 12px;
       border: 1px solid var(--card-border);
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--muted);
+      border-radius: 14px;
+      background: #1c2942;
+      color: var(--text);
       font-size: 14px;
-      font-weight: 700;
-      letter-spacing: 0.3px;
+      font-weight: 600;
+      line-height: 1.3;
+      text-align: left;
       cursor: pointer;
-      transition: background 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
     }
 
-    .notif-toggle .notif-toggle-knob {
+    .switch-row:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.18);
+    }
+
+    .switch-label {
+      flex: 1 1 auto;
+    }
+
+    /* Настоящий чекбокс скрыт визуально, но остаётся рабочим и доступным с клавиатуры */
+    .switch-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      border: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .switch-track {
       position: relative;
       flex: 0 0 auto;
-      width: 38px;
-      height: 22px;
+      width: 46px;
+      height: 26px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.25);
-      transition: background 0.2s;
+      background: rgba(255, 255, 255, 0.18);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+      transition: background 0.22s, box-shadow 0.22s;
     }
 
-    .notif-toggle .notif-toggle-knob::after {
-      content: '';
+    .switch-thumb {
       position: absolute;
       top: 3px;
       left: 3px;
-      width: 16px;
-      height: 16px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
       background: #fff;
-      transition: transform 0.2s;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.22s;
     }
 
-    .notif-toggle.is-on {
+    /* ВКЛ: капсула становится зелёной, ползунок уезжает вправо */
+    .switch-input:checked~.switch-track {
       background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-      box-shadow: 0 6px 18px rgba(76, 175, 80, 0.35);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28), 0 0 12px rgba(76, 175, 80, 0.4);
     }
 
-    .notif-toggle.is-on .notif-toggle-knob {
-      background: rgba(0, 0, 0, 0.28);
+    .switch-input:checked~.switch-track .switch-thumb {
+      transform: translateX(20px);
     }
 
-    .notif-toggle.is-on .notif-toggle-knob::after {
-      transform: translateX(16px);
+    .switch-input:focus-visible~.switch-track {
+      box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.45);
     }
 
     /* Мини-тумблер в шапке: только состояние, без длинной подписи */
@@ -750,6 +774,154 @@
     .modal-close:hover {
       background: rgba(255, 255, 255, 0.22);
     }
+
+    /* ПОЛЯ НАСТРОЕК: тёмные капсулы вместо системных белых полей */
+    .field {
+      text-align: left;
+      margin-bottom: 12px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    #settingsCard input[type="number"],
+    #settingsCard input[type="date"] {
+      width: 100%;
+      padding: 11px 18px;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      background: #1c2942;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      outline: none;
+      color-scheme: dark;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    #settingsCard input[type="number"]:focus,
+    #settingsCard input[type="date"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.18);
+    }
+
+    /* Системные «крутилки» у числовых полей убираем — капсула выглядит цельной */
+    #settingsCard input[type="number"]::-webkit-outer-spin-button,
+    #settingsCard input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    #settingsCard input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    /* Иконка календаря в тёмной теме */
+    #settingsCard input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+      opacity: 0.7;
+      cursor: pointer;
+    }
+
+    /* Страховка: любой оставшийся чекбокс тоже в акценте, а не системно-белый */
+    #settingsCard input[type="checkbox"]:not(.switch-input) {
+      accent-color: var(--accent);
+    }
+
+    /* КАПСУЛЬНЫЕ ВЫПАДАЮЩИЕ СПИСКИ ВРЕМЕНИ: «22 v : 00 v» */
+    .time-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      flex: 1 1 0;
+      min-width: 0;
+      padding: 6px 10px;
+      background: #1c2942;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .time-pill:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.18);
+    }
+
+    .time-part-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .time-part {
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      padding: 2px 13px 2px 2px;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .time-part option {
+      background: #1c2942;
+      color: var(--text);
+    }
+
+    .time-chev {
+      position: absolute;
+      right: 3px;
+      top: 50%;
+      width: 6px;
+      height: 6px;
+      margin-top: -4px;
+      border-right: 2px solid rgba(255, 255, 255, 0.55);
+      border-bottom: 2px solid rgba(255, 255, 255, 0.55);
+      transform: rotate(45deg);
+      pointer-events: none;
+    }
+
+    .time-colon {
+      margin: 0 2px;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    /* Строка расписания: день недели + две капсулы времени */
+    .sched-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sched-day {
+      flex: 0 0 auto;
+      width: 26px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .sched-dash {
+      flex: 0 0 auto;
+      font-size: 12px;
+      color: var(--muted);
+    }
   </style>
 </head>
 
@@ -878,39 +1050,35 @@
       <button class="modal-close" id="closeSettingsBtn" title="Закрыть">✕</button>
       <div class="card-title">Настройки</div>
 
-      <!-- ТУМБЛЕР УВЕДОМЛЕНИЙ: ВКЛ (зелёный) / ВЫКЛ (серый), состояние в localStorage -->
-      <button id="notifToggle" class="notif-toggle is-on" type="button" aria-pressed="true"
-        title="Системные уведомления и звук таймера">
-        <span class="notif-toggle-knob" aria-hidden="true"></span>
-        <span class="notif-toggle-label">🔔 Уведомления: ВКЛ</span>
-      </button>
-      <div style="text-align: left; margin-bottom: 12px;">
-        <label style="font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px;">Цена пачки (₽)</label>
-        <input type="number" id="setPrice"
-          style="width: 100%; padding: 10px; border-radius: 8px; border: none; font-size: 16px;">
-      </div>
-      <div style="text-align: left; margin-bottom: 12px;">
-        <label style="font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px;">Базовое кол-во в день
-          (шт)</label>
-        <input type="number" id="setBaseline"
-          style="width: 100%; padding: 10px; border-radius: 8px; border: none; font-size: 16px;">
-      </div>
-      <div style="text-align: left; margin-bottom: 12px;">
-        <label style="font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px;">Дата старта</label>
-        <input type="date" id="startDateInput"
-          style="width: 100%; padding: 10px; border-radius: 8px; border: none; font-size: 16px;">
+      <!-- ТУМБЛЕР УВЕДОМЛЕНИЙ: подпись слева, капсульный свитч справа, состояние в localStorage -->
+      <label class="switch-row" for="notifToggle" title="Системные уведомления и звук таймера">
+        <span class="switch-label notif-toggle-label">🔔 Уведомления: ВКЛ</span>
+        <input type="checkbox" id="notifToggle" name="notifications" class="switch-input" checked>
+        <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+      </label>
+
+      <div class="field">
+        <label class="field-label" for="setPrice">Цена пачки (₽)</label>
+        <input type="number" id="setPrice" min="0" step="1" inputmode="decimal" placeholder="200">
       </div>
 
-      <div style="text-align: left; margin-bottom: 12px;">
-        <label style="font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px;">Дата полного
-          отказа</label>
-        <input type="date" id="setDeadline"
-          style="width: 100%; padding: 10px; border-radius: 8px; border: none; font-size: 16px;">
+      <div class="field">
+        <label class="field-label" for="setBaseline">Базовое кол-во в день (шт)</label>
+        <input type="number" id="setBaseline" min="1" step="1" inputmode="numeric" placeholder="20">
       </div>
 
-      <div style="text-align: left; margin-bottom: 12px;">
-        <label style="font-size: 12px; color: var(--muted); display: block; margin-bottom: 8px;">Рабочие часы по дням
-          недели</label>
+      <div class="field">
+        <label class="field-label" for="startDateInput">Дата старта</label>
+        <input type="date" id="startDateInput">
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="setDeadline">Дата полного отказа</label>
+        <input type="date" id="setDeadline">
+      </div>
+
+      <div class="field">
+        <label class="field-label">Рабочие часы по дням недели</label>
         <div id="scheduleContainer" style="display: flex; flex-direction: column; gap: 6px;">
           <!-- Строки дней недели будут генерироваться скриптом -->
         </div>
@@ -919,13 +1087,14 @@
       <button class="btn-primary" id="saveSettingsBtn" style="background: #7c4dff;">Сохранить настройки</button>
 
       <div style="text-align: left; margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.15);">
-        <label style="font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px;">Добавить задним числом
-          — дата</label>
-        <input type="date" id="backfillDate"
-          style="width: 100%; padding: 10px; border-radius: 8px; border: none; font-size: 16px; margin-bottom: 8px;">
-        <label style="font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px;">Сколько сигарет</label>
-        <input type="number" id="backfillCount" min="1"
-          style="width: 100%; padding: 10px; border-radius: 8px; border: none; font-size: 16px;">
+        <div class="field">
+          <label class="field-label" for="backfillDate">Добавить задним числом — дата</label>
+          <input type="date" id="backfillDate">
+        </div>
+        <div class="field" style="margin-bottom: 0;">
+          <label class="field-label" for="backfillCount">Сколько сигарет</label>
+          <input type="number" id="backfillCount" min="1" step="1" inputmode="numeric" placeholder="1">
+        </div>
         <button class="btn-secondary" id="backfillBtn" style="margin-top: 8px;">Добавить задним числом</button>
       </div>
 
@@ -2647,10 +2816,83 @@
 
     // Настройки
     // Отрисовка строк расписания в настройках
+    // Каждая строка: день недели + две капсульные «откидушки» (часы : минуты).
+    // Скрытый input type="time" остаётся носителем значения HH:MM — его читает
+    // сохранение настроек (state -> Firebase), поэтому логика записи не меняется.
+    const TIME_HOUR_VALUES = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+    const TIME_MINUTE_VALUES = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'));
+
+    // '6:5' / '06:00:00' -> '06:00'; невалидное значение -> fallback
+    const normalizeTimeValue = (value, fallback) => {
+      const match = /^(\d{1,2}):(\d{1,2})/.exec(String(value == null ? '' : value).trim());
+      if (!match) return fallback;
+      const hours = Math.min(23, Math.max(0, parseInt(match[1], 10)));
+      const minutes = Math.min(59, Math.max(0, parseInt(match[2], 10)));
+      return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+    };
+
+    // Капсула «22 v : 00 v»: два селекта пишут значение в скрытый input type="time"
+    const buildTimePill = (hiddenInput, title) => {
+      const timeParts = hiddenInput.value.split(':');
+      const pill = document.createElement('div');
+      pill.className = 'time-pill';
+
+      const makePart = (values, selected, suffix) => {
+        const wrap = document.createElement('span');
+        wrap.className = 'time-part-wrap';
+
+        const select = document.createElement('select');
+        select.className = 'time-part';
+        select.setAttribute('aria-label', `${title}: ${suffix}`);
+
+        // Минуты вне шага 5 (например 23:59 из старых настроек) не теряем
+        const options = values.indexOf(selected) !== -1
+          ? values.slice()
+          : values.concat(selected).sort();
+
+        options.forEach(value => {
+          const option = document.createElement('option');
+          option.value = value;
+          option.textContent = value;
+          select.appendChild(option);
+        });
+        select.value = selected;
+
+        const chevron = document.createElement('span');
+        chevron.className = 'time-chev';
+        chevron.setAttribute('aria-hidden', 'true');
+
+        wrap.appendChild(select);
+        wrap.appendChild(chevron);
+        return { wrap, select };
+      };
+
+      const hourPart = makePart(TIME_HOUR_VALUES, timeParts[0], 'часы');
+      const minutePart = makePart(TIME_MINUTE_VALUES, timeParts[1], 'минуты');
+
+      const colon = document.createElement('span');
+      colon.className = 'time-colon';
+      colon.textContent = ':';
+
+      pill.appendChild(hourPart.wrap);
+      pill.appendChild(colon);
+      pill.appendChild(minutePart.wrap);
+
+      const sync = () => {
+        hiddenInput.value = `${hourPart.select.value}:${minutePart.select.value}`;
+      };
+      hourPart.select.addEventListener('change', sync);
+      minutePart.select.addEventListener('change', sync);
+
+      return pill;
+    };
+
     const renderScheduleInputs = () => {
       const container = $('scheduleContainer');
       if (!container || !state) return;
       container.innerHTML = '';
+      if (!state.settings) state.settings = {};
+      if (!state.settings.schedule) state.settings.schedule = {};
       const days = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 
       // Порядок для отображения: Пн-Вс
@@ -2659,31 +2901,47 @@
       displayOrder.forEach(dayIndex => {
         const sch = state.settings.schedule[dayIndex] || { start: '06:00', end: '23:59' };
         const row = document.createElement('div');
-        row.style.cssText = 'display: flex; align-items: center; gap: 8px;';
+        row.className = 'sched-row';
 
         const label = document.createElement('div');
-        label.style.cssText = 'width: 30px; font-size: 13px; font-weight: 600;';
+        label.className = 'sched-day';
         label.textContent = days[dayIndex];
 
         // Совместимость со старыми данными (где были числа 6 и 23)
-        const startStr = typeof sch.start === 'number' ? `${String(sch.start).padStart(2, '0')}:00` : sch.start;
-        const endStr = typeof sch.end === 'number' ? `${String(sch.end).padStart(2, '0')}:59` : sch.end;
+        const startStr = normalizeTimeValue(
+          typeof sch.start === 'number' ? `${String(sch.start).padStart(2, '0')}:00` : sch.start,
+          '06:00'
+        );
+        const endStr = normalizeTimeValue(
+          typeof sch.end === 'number' ? `${String(sch.end).padStart(2, '0')}:59` : sch.end,
+          '23:59'
+        );
 
-        const startInput = document.createElement('input');
-        startInput.type = 'time';
-        startInput.value = startStr;
-        startInput.style.cssText = 'flex: 1; padding: 6px; border-radius: 6px; border: none; font-size: 14px;';
-        startInput.dataset.day = dayIndex;
-        startInput.dataset.type = 'start';
+        // Носители значения HH:MM: те же data-day / data-type, что читает сохранение
+        const makeTimeCarrier = (value, type) => {
+          const input = document.createElement('input');
+          input.type = 'time';
+          input.value = value;
+          input.dataset.day = dayIndex;
+          input.dataset.type = type;
+          // Визуально не показываем: интерфейс рисуют капсульные селекты
+          input.style.cssText = 'position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none;';
+          input.tabIndex = -1;
+          input.setAttribute('aria-hidden', 'true');
+          return input;
+        };
 
-        const endInput = document.createElement('input');
-        endInput.type = 'time';
-        endInput.value = endStr;
-        endInput.style.cssText = 'flex: 1; padding: 6px; border-radius: 6px; border: none; font-size: 14px;';
-        endInput.dataset.day = dayIndex;
-        endInput.dataset.type = 'end';
+        const startInput = makeTimeCarrier(startStr, 'start');
+        const endInput = makeTimeCarrier(endStr, 'end');
+
+        const dash = document.createElement('span');
+        dash.className = 'sched-dash';
+        dash.textContent = '—';
 
         row.appendChild(label);
+        row.appendChild(buildTimePill(startInput, 'Начало рабочих часов'));
+        row.appendChild(dash);
+        row.appendChild(buildTimePill(endInput, 'Конец рабочих часов'));
         row.appendChild(startInput);
         row.appendChild(endInput);
         container.appendChild(row);
@@ -2896,10 +3154,14 @@
 
       const toggle = $('notifToggle');
       if (toggle) {
+        // Капсульный свитч — настоящий чекбокс: состояние читается из :checked
+        if ('checked' in toggle) toggle.checked = enabled;
         toggle.classList.toggle('is-on', enabled);
         toggle.classList.toggle('is-off', !enabled);
+        toggle.setAttribute('aria-checked', enabled ? 'true' : 'false');
         toggle.setAttribute('aria-pressed', enabled ? 'true' : 'false');
-        const label = toggle.querySelector('.notif-toggle-label');
+        const scope = toggle.closest('.switch-row') || document;
+        const label = scope.querySelector('.notif-toggle-label');
         if (label) label.textContent = enabled ? NOTIF_ON_TEXT : NOTIF_OFF_TEXT;
       }
 
