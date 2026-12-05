@@ -118,6 +118,44 @@ const winUpdate = {
   error: null
 };
 
+// --- лог обновления -------------------------------------------------------
+//
+// Обновление идёт в отдельном процессе (NSIS-установщик), поэтому свои шаги
+// приложение пишет в два файла с таймстампами:
+//   %APPDATA%\kurilka\update.log — userData, рядом с install.log установщика;
+//   %TEMP%\kurilka-update.log    — копия, если userData позднее почистят.
+
+const updateLogFiles = () => [
+  path.join(app.getPath('userData'), 'update.log'),
+  path.join(os.tmpdir(), 'kurilka-update.log')
+];
+
+const pad2 = (value) => String(value).padStart(2, '0');
+
+/** Таймстамп в том же виде, что и в логе установщика: [05.12.2026 10:32:07]. */
+const logStamp = () => {
+  const now = new Date();
+  return `${pad2(now.getDate())}.${pad2(now.getMonth() + 1)}.${now.getFullYear()} `
+    + `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+};
+
+/**
+ * Дописывает строку в лог обновления (оба файла) и в консоль.
+ * Ошибки записи глушим: недоступный лог не должен ломать обновление.
+ */
+const logUpdate = (message) => {
+  const line = `[${logStamp()}] ${message}\n`;
+  console.log('[update]', message);
+
+  for (const file of updateLogFiles()) {
+    try {
+      fs.appendFileSync(file, line, 'utf8');
+    } catch {
+      // каталог userData/TEMP недоступен — просто пропускаем
+    }
+  }
+};
+
 const sendJson = (req, res, status, data) => {
   const payload = Buffer.from(JSON.stringify(data), 'utf8');
   res.writeHead(status, {
@@ -153,13 +191,24 @@ const readJsonBody = (req) => new Promise((resolve, reject) => {
 /** Запуск скачанного установщика и выход из текущего экземпляра приложения. */
 const launchWinInstaller = () => {
   winUpdate.state = 'launching';
+  logUpdate(`запускаю установщик ${path.basename(WIN_UPDATE_FILE)} из ${WIN_UPDATE_FILE}`);
 
-  // detached + unref: одноразовый nsis-установщик должен пережить закрытие приложения
-  const child = spawn(WIN_UPDATE_FILE, [], { detached: true, stdio: 'ignore' });
-  child.unref();
-  console.log('[update] Запущен установщик, закрываю приложение для замены файлов');
+  try {
+    // detached + unref: одноразовый nsis-установщик должен пережить закрытие приложения
+    const child = spawn(WIN_UPDATE_FILE, [], { detached: true, stdio: 'ignore' });
+    child.on('error', (err) => logUpdate(`не удалось запустить установщик: ${err.message}`));
+    child.unref();
+  } catch (err) {
+    winUpdate.state = 'error';
+    winUpdate.error = `Не удалось запустить установщик: ${err.message}`;
+    logUpdate(winUpdate.error);
+    return;
+  }
+
+  logUpdate('установщик запущен, закрываю приложение для замены файлов');
 
   setTimeout(() => {
+    logUpdate('останавливаю сервер и выхожу — обновление продолжает установщик');
     stopServer();
     app.quit();
   }, WIN_UPDATE_QUIT_DELAY_MS);
@@ -177,13 +226,15 @@ const runWinUpdate = async (url) => {
   winUpdate.total = 0;
   winUpdate.error = null;
 
+  logUpdate(`качаю обновление: ${url}`);
+
   try {
     const response = await fetch(url, { redirect: 'follow' });
     if (!response.ok || !response.body) throw new Error(`GitHub вернул ${response.status}`);
 
     const total = Number(response.headers.get('content-length')) || 0;
     winUpdate.total = total;
-    console.log(`[update] Качаю обновление: ${url} (${total ? `${(total / (1024 * 1024)).toFixed(1)} МБ` : 'размер неизвестен'})`);
+    logUpdate(`ответ получен, размер: ${total ? `${(total / (1024 * 1024)).toFixed(1)} МБ` : 'неизвестен'}`);
 
     const file = fs.createWriteStream(WIN_UPDATE_FILE);
     const written = new Promise((resolve, reject) => {
@@ -203,13 +254,13 @@ const runWinUpdate = async (url) => {
 
     winUpdate.percent = 100;
     winUpdate.state = 'ready';
-    console.log(`[update] Установщик скачан: ${WIN_UPDATE_FILE} (${(winUpdate.received / (1024 * 1024)).toFixed(1)} МБ)`);
+    logUpdate(`установщик скачан: ${WIN_UPDATE_FILE} (${(winUpdate.received / (1024 * 1024)).toFixed(1)} МБ)`);
 
     launchWinInstaller();
   } catch (err) {
     winUpdate.state = 'error';
     winUpdate.error = `Не удалось скачать обновление: ${err.message}`;
-    console.error('[update]', winUpdate.error);
+    logUpdate(winUpdate.error);
     try {
       fs.rmSync(WIN_UPDATE_FILE, { force: true });
     } catch {
@@ -702,6 +753,7 @@ const stopServer = () => {
 };
 
 const bootstrap = async () => {
+  logUpdate(`Kurilka ${APP_META.version} (сборка ${APP_META.buildDate}) запущена, pid ${process.pid}`);
   const started = await startStaticServer();
   httpServer = started.server;
   appUrl = `http://${HOST}:${started.port}/`;

@@ -30,7 +30,8 @@
       "icon-192.png",
       "icon-512.png",
       "icon.ico",
-      "vendor/**/*"
+      "vendor/**/*",
+      "!node_modules/@capacitor/**"
     ],
     "win": {
       "target": "nsis",
@@ -42,7 +43,8 @@
       "allowToChangeInstallationDirectory": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "artifactName": "Kurilka-Setup.exe"
+      "artifactName": "Kurilka-Setup.exe",
+      "include": "build/installer.nsh"
     }
   },
   "keywords": [
