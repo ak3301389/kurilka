@@ -2119,6 +2119,15 @@
       if (!action) return;
       pwaActionHandled = true;
 
+      // Android (Capacitor): PendingIntent уведомления открывает MainActivity
+      // без ?action=... — на всякий случай быстрые действия из URL на нативном
+      // шелле не выполняем. Сигарета и таймер — только по кнопке «Покурить».
+      const nativeShell = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+      if (nativeShell) {
+        clearPwaAction();
+        return;
+      }
+
       if (action === 'craving') {
         startCraving();
       } else if (action === 'smoke') {
@@ -2609,10 +2618,43 @@
       signOut(auth).catch(e => console.error('Logout error:', e));
     };
 
-    $('addCigBtn').onclick = () => recordSmoke(1);
+    // --- ЗАЩИТА ОТ «СКВОЗНОГО» КЛИКА ПОСЛЕ ВОЗВРАТА В ПРИЛОЖЕНИЕ ---
+    // Android: тап по системному уведомлению в шторке (или свайп по нему)
+    // поднимает окно приложения, и тот же touch-up может «провалиться» в кнопку,
+    // оказавшуюся под пальцем. Первые 500 мс после visibilitychange -> visible /
+    // focus / pageshow такие клики гасим: сигарета и новый таймер запускаются
+    // СТРОГО по ручному нажатию кнопки «Покурить».
+    const RESUME_GUARD_MS = 500;
+    let appResumedAt = 0;
+    const markAppResumed = () => { appResumedAt = Date.now(); };
+    const isResumeClickBlocked = () => (Date.now() - appResumedAt) < RESUME_GUARD_MS;
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) markAppResumed();
+    });
+    window.addEventListener('focus', markAppResumed);
+    window.addEventListener('pageshow', markAppResumed);
+
+    // Перехват в capture-фазе: сквозной клик не доходит до обработчиков кнопок
+    document.addEventListener('click', (e) => {
+      if (!isResumeClickBlocked()) return;
+      e.stopPropagation();
+      e.preventDefault();
+    }, true);
+
+    // ЕДИНСТВЕННЫЙ путь записи сигареты и старта нового таймера — эта кнопка
+    // («Покурить», в разметке id="addCigBtn"). Ни уведомления, ни возврат
+    // в приложение (visibilitychange / focus / resume) recordSmoke не вызывают.
+    $('addCigBtn').onclick = () => {
+      if (isResumeClickBlocked()) return; // сквозной клик после тапа по уведомлению
+      recordSmoke(1);
+    };
 
     // --- РЕЖИМ ПЕРЕКУРА И ПЛАШКА ПРОПУЩЕННОГО ДНЯ ---
-    $('cravingBtn').onclick = () => startCraving();
+    $('cravingBtn').onclick = () => {
+      if (isResumeClickBlocked()) return; // тот же сквозной клик из шторки
+      startCraving();
+    };
     $('cravingPlusBtn').onclick = () => extendCraving();
     $('cravingCancelBtn').onclick = () => cancelCraving();
     $('missedDayZeroBtn').onclick = () => confirmMissedDayZero();
@@ -2627,7 +2669,10 @@
         renderCravingDisplay();
       }
     });
-    $('undoCigBtn').onclick = () => recordSmoke(-1);
+    $('undoCigBtn').onclick = () => {
+      if (isResumeClickBlocked()) return; // сквозной клик после возврата из шторки
+      recordSmoke(-1);
+    };
 
     // Настройки
     // Отрисовка строк расписания в настройках
@@ -2975,7 +3020,13 @@
 
       if (!('Notification' in window) || Notification.permission !== 'granted') return;
       try {
-        new Notification(title, { body, icon: './icon-192.png' });
+        const notif = new Notification(title, { body, icon: './icon-192.png' });
+        // Клик по уведомлению ТОЛЬКО поднимает окно приложения:
+        // никакой записи сигареты и перезапуска таймера здесь нет.
+        notif.onclick = () => {
+          try { window.focus(); } catch (e) { /* не критично */ }
+          try { notif.close(); } catch (e) { /* не критично */ }
+        };
       } catch (e) {
         console.warn('Не удалось показать системное уведомление (браузер):', e);
       }

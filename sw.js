@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ne-kuryu-cache-v2';
+const CACHE_NAME = 'ne-kuryu-cache-v3';
 const OFFLINE_SHELL = '/index.html';   // оболочка приложения для офлайна
 const NETWORK_TIMEOUT = 1500;          // мс: дольше сеть не ждём — отдаём кэш
 
