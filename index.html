@@ -86,29 +86,7 @@
       font-size: 14px;
     }
 
-    /* ВХОД ПО EMAIL И ПАРОЛЮ (для .exe / .apk, где popup недоступен) */
-    .auth-divider {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      width: 100%;
-      max-width: 300px;
-      margin: 16px 0 10px;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-      color: var(--muted);
-    }
-
-    .auth-divider::before,
-    .auth-divider::after {
-      content: '';
-      flex: 1;
-      height: 1px;
-      background: var(--card-border);
-    }
-
+    /* ВХОД ПО EMAIL И ПАРОЛЮ */
     #emailLoginForm {
       display: flex;
       flex-direction: column;
@@ -781,10 +759,7 @@
   <div id="authScreen">
     <div class="auth-title">🚭 Не курю</div>
     <div class="auth-sub">Войдите, чтобы синхронизировать<br>прогресс и таймеры</div>
-    <button class="btn-primary" id="startLoginBtn" style="max-width: 300px;">Войти через Google</button>
-
-    <!-- ВХОД ПО EMAIL И ПАРОЛЮ: не открывает окна браузера, работает в .exe и .apk -->
-    <div class="auth-divider">или по Email и паролю</div>
+    <!-- ВХОД ПО EMAIL И ПАРОЛЮ: единственный способ входа — работает и в браузере, и в .exe / .apk -->
     <form id="emailLoginForm" novalidate>
       <input id="loginEmailInput" type="email" placeholder="Email" autocomplete="email" required>
       <input id="loginPasswordInput" type="password" placeholder="Пароль" autocomplete="current-password" required>
@@ -996,7 +971,7 @@
     // Firebase SDK лежит локально в ./vendor/firebase/ — приложение работает без интернета
     import { initializeApp } from "./vendor/firebase/firebase-app.js";
     import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, updateDoc, deleteField, arrayUnion, arrayRemove, increment } from "./vendor/firebase/firebase-firestore.js";
-    import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "./vendor/firebase/firebase-auth.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "./vendor/firebase/firebase-auth.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBR122HnUj2yY1uxpt3Z-G9yYL4B1NDlxo",
@@ -1013,7 +988,6 @@
       localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
     });
     const auth = getAuth(app);
-    const provider = new GoogleAuthProvider();
 
     // --- ВЕРСИЯ ПРИЛОЖЕНИЯ И РЕПОЗИТОРИЙ РЕЛИЗОВ ---
     // APP_VERSION и APP_BUILD_DATE меняет release-apk.js при каждой сборке — вручную не правим.
@@ -2417,12 +2391,9 @@
       }
     });
 
-    // --- ОБРАБОТЧИКИ ---
-    $('startLoginBtn').onclick = () => signInWithPopup(auth, provider).catch(e => alert(e.message));
-
     // --- ВХОД ПО EMAIL И ПАРОЛЮ ---
-    // Нужен для настольного .exe и мобильного .apk: signInWithPopup во встроенном
-    // webview часто не открывается, а обычная форма работает всегда.
+    // Единственный способ входа: не открывает всплывающих окон, поэтому
+    // работает и в браузере, и во встроенном webview (.exe / .apk).
     (() => {
       const form = $('emailLoginForm');
       if (!form) return;
