@@ -683,6 +683,18 @@
       margin-top: 8px;
     }
 
+    /* ДВЕ РАВНЫЕ КНОПКИ ПОД «ПОКУРИТЬ»: «−1 Ошибся» и «+ Пропущенная» */
+    .quick-actions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .quick-actions-grid button {
+      margin-top: 0;
+    }
+
     /* ПОДЛОЖКА МОДАЛОК: плотное затемнение + размытие, чтобы главный экран не просвечивал */
     .modal-overlay {
       position: fixed;
@@ -922,6 +934,85 @@
       font-size: 12px;
       color: var(--muted);
     }
+
+    /* МИНИ-ОКНО «ДОБАВИТЬ ПРОПУЩЕННУЮ»: непрозрачная карточка + капсульные поля */
+    .missed-overlay {
+      z-index: 960;
+      background: rgba(6, 11, 22, 0.88);
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+    }
+
+    .missed-card {
+      background: #151f33;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color-scheme: dark;
+      max-width: 330px;
+      padding: 18px 16px;
+    }
+
+    #missedModal input[type="date"],
+    #missedModal select {
+      width: 100%;
+      padding: 11px 18px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      background: #1c2942;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      outline: none;
+      color-scheme: dark;
+      -webkit-appearance: none;
+      appearance: none;
+      cursor: pointer;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    #missedModal input[type="date"]:focus,
+    #missedModal select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.18);
+    }
+
+    #missedModal input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+      opacity: 0.7;
+      cursor: pointer;
+    }
+
+    #missedModal select option {
+      background: #1c2942;
+      color: var(--text);
+    }
+
+    .missed-time-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .missed-time-row select {
+      flex: 1 1 0;
+      min-width: 0;
+      padding: 11px 8px;
+      text-align: center;
+      text-align-last: center;
+    }
+
+    .missed-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .missed-actions button {
+      margin-top: 0;
+      padding: 12px;
+      font-size: 14px;
+    }
   </style>
 </head>
 
@@ -999,7 +1090,10 @@
         </div>
       </div>
       <button class="btn-primary" id="addCigBtn">Покурить</button>
-      <button class="btn-secondary" id="undoCigBtn" style="margin-top: 8px;">−1 (ошибся)</button>
+      <div class="quick-actions-grid">
+        <button class="btn-secondary" id="undoCigBtn">−1 Ошибся</button>
+        <button class="btn-secondary" id="addMissedBtn">+ Пропущенная</button>
+      </div>
       <button class="craving-btn" id="cravingBtn">⏳ Отложить перекур</button>
     </div>
 
@@ -1086,18 +1180,6 @@
 
       <button class="btn-primary" id="saveSettingsBtn" style="background: #7c4dff;">Сохранить настройки</button>
 
-      <div style="text-align: left; margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.15);">
-        <div class="field">
-          <label class="field-label" for="backfillDate">Добавить задним числом — дата</label>
-          <input type="date" id="backfillDate">
-        </div>
-        <div class="field" style="margin-bottom: 0;">
-          <label class="field-label" for="backfillCount">Сколько сигарет</label>
-          <input type="number" id="backfillCount" min="1" step="1" inputmode="numeric" placeholder="1">
-        </div>
-        <button class="btn-secondary" id="backfillBtn" style="margin-top: 8px;">Добавить задним числом</button>
-      </div>
-
       <button class="btn-secondary" id="clearHistoryBtn"
         style="margin-top: 12px; color: #ff6b6b; border: 1px solid rgba(255,107,107,0.3);">🗑️ Очистить всю
         историю</button>
@@ -1131,6 +1213,38 @@
         style="color: var(--accent); font-weight: 700; margin-bottom: 8px;">В силу воли: +5 мин</div>
       <div class="modal-text">Сделай глубокий вдох и выпей воды — тяга длится 3–5 минут</div>
       <button class="btn-secondary" id="cravingCancelBtn">Отмена</button>
+    </div>
+  </div>
+
+  <!-- МИНИ-ОКНО: ДОБАВИТЬ ПРОПУЩЕННУЮ СИГАРЕТУ -->
+  <div id="missedModal" class="modal-overlay missed-overlay hidden">
+    <div class="modal-card missed-card">
+      <div class="modal-title">+ Пропущенная</div>
+      <div class="modal-text">Отметь сигарету, которую забыл записать</div>
+
+      <div class="field">
+        <label class="field-label" for="missedDate">Дата</label>
+        <input type="date" id="missedDate">
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="missedHour">Время</label>
+        <div class="missed-time-row">
+          <select id="missedHour" aria-label="Часы"></select>
+          <span class="time-colon">:</span>
+          <select id="missedMinute" aria-label="Минуты"></select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="missedCount">Количество, шт</label>
+        <select id="missedCount" aria-label="Количество сигарет"></select>
+      </div>
+
+      <div class="missed-actions">
+        <button class="btn-secondary" id="missedCancelBtn">Отмена</button>
+        <button class="btn-primary" id="missedSaveBtn">Добавить</button>
+      </div>
     </div>
   </div>
 
@@ -1942,32 +2056,29 @@
             showToast('Откат статистики воли', 'warn');
           }
 
-          // ВОССТАНАВЛИВАЕМ ПРЕДЫДУЩИЙ ТАЙМЕР
-          if (state.prevTimerEndTime !== undefined && state.prevTimerEndTime !== null) {
-            state.timerEndTime = state.prevTimerEndTime;
-            state.prevTimerEndTime = null;
-          } else {
-            state.timerEndTime = null;
-          }
+          // ТАЙМЕР: идущий таймер не выключаем — пересчитываем его цель на ходу
+          // по новому количеству выкуренных сегодня (остаток лимита + остаток дня).
+          // Если таймер не идёт — только правим счётчики, таймер НЕ запускаем.
+          const runningEnd = Number(state.timerEndTime);
+          const timerWasRunning = Number.isFinite(runningEnd) && runningEnd > Date.now();
 
           if (timerInterval) clearInterval(timerInterval);
+          state.prevTimerEndTime = null;
 
-          if (state.smoked[today].length === 0) {
-            state.timerEndTime = null;
-          }
-
-          // Откаченные минуты не должны начислиться повторно — метка = «сейчас»
-          state.liveStrengthCreditedUntil = state.timerEndTime ? Date.now() : null;
-          state.liveCreditedMinutes = 0;
-          state.liveCreditedDate = null;
-
-          if (state.timerEndTime && state.timerEndTime > Date.now()) {
+          if (timerWasRunning) {
+            const nextEnd = computeNextTimerEnd(new Date());
+            // Рабочие часы уже кончились — оставляем текущую цель как есть
+            state.timerEndTime = nextEnd && nextEnd > Date.now() ? nextEnd : runningEnd;
             timerEndTime = state.timerEndTime;
+            // Откаченные минуты не должны начислиться повторно — учёт от новой цели
+            state.liveStrengthCreditedUntil = state.timerEndTime;
+            state.liveCreditedMinutes = 0;
+            state.liveCreditedDate = today;
             startTimerDisplay();
-          } else if (state.timerEndTime) {
-            $('cigTimerText').textContent = "🔥 Можно курить!";
           } else {
-            $('cigTimerText').textContent = "Готов";
+            // Метку «живой» силы не двигаем: уже начисленные минуты не задваиваем
+            state.liveCreditedMinutes = 0;
+            state.liveCreditedDate = null;
           }
 
           // Точечный откат: убираем конкретный таймстамп из массива и
@@ -2181,28 +2292,68 @@
       showToast('Записали: вчера 0 сигарет', 'good');
     };
 
-    // Границы даты для «Добавить задним числом»: от даты старта до сегодня включительно
-    const syncBackfillDateBounds = (forceDate = null) => {
-      const dateInput = $('backfillDate');
+    // --- МИНИ-ОКНО «ДОБАВИТЬ ПРОПУЩЕННУЮ» ---
+    // Капсульные списки: часы 00–23, минуты 00–55 (шаг 5), количество 1–20
+    const MISSED_HOUR_VALUES = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+    const MISSED_MINUTE_VALUES = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'));
+    const MISSED_COUNT_VALUES = Array.from({ length: 20 }, (_, i) => String(i + 1));
+
+    // Заполнить капсульный список значениями и выбранным пунктом
+    const fillMissedSelect = (select, values, selected) => {
+      if (!select) return;
+      select.innerHTML = '';
+      values.forEach(value => {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = value;
+        select.appendChild(option);
+      });
+      select.value = values.indexOf(selected) !== -1 ? selected : values[0];
+    };
+
+    // Границы даты: от даты старта до сегодняшнего дня (будущее недоступно)
+    const syncMissedDateBounds = (forceDate = null) => {
+      const dateInput = $('missedDate');
       if (!dateInput || !state) return;
 
-      // Сегодня тоже доступно: забытую ночную/утреннюю сигарету можно дописать сразу
       const maxISO = getTodayISO();
-      const startISO = isValidISODate(state.settings?.startDate)
-        ? state.settings.startDate
-        : maxISO;
+      const startISO = isValidISODate(state.settings?.startDate) ? state.settings.startDate : maxISO;
 
       dateInput.min = startISO;
       dateInput.max = maxISO;
 
-      // Целевая дата: явно заданная или текущая в поле
+      // Целевая дата: явно заданная или текущая в поле; вне диапазона — сегодня
       const wanted = isValidISODate(forceDate) ? forceDate : dateInput.value;
-      // Вне диапазона (или пусто) — ставим сегодняшний день
-      if (!wanted || wanted < startISO || wanted > maxISO) {
-        dateInput.value = maxISO;
-      } else {
-        dateInput.value = wanted;
+      dateInput.value = (!wanted || wanted < startISO || wanted > maxISO) ? maxISO : wanted;
+    };
+
+    // Открытие: дата — сегодня (или переданная), время — «сейчас» с шагом 5 минут, кол-во = 1
+    const openMissedModal = (dateISO = null) => {
+      if (!state) {
+        showToast('Данные ещё загружаются', 'bad');
+        return;
       }
+      const modal = $('missedModal');
+      if (!modal) return;
+
+      const dateInput = $('missedDate');
+      if (dateInput) dateInput.value = isValidISODate(dateISO) ? dateISO : getTodayISO();
+      syncMissedDateBounds();
+
+      const now = new Date();
+      const hourValue = String(now.getHours()).padStart(2, '0');
+      const minuteValue = String(Math.floor(now.getMinutes() / 5) * 5).padStart(2, '0');
+
+      fillMissedSelect($('missedHour'), MISSED_HOUR_VALUES, hourValue);
+      fillMissedSelect($('missedMinute'), MISSED_MINUTE_VALUES, minuteValue);
+      fillMissedSelect($('missedCount'), MISSED_COUNT_VALUES, '1');
+
+      modal.classList.remove('hidden');
+    };
+
+    const closeMissedModal = () => {
+      const modal = $('missedModal');
+      if (modal) modal.classList.add('hidden');
     };
 
     // --- МОДАЛКА НАСТРОЕК ---
@@ -2220,7 +2371,6 @@
           ? state.settings.startDate
           : getTodayISO();
         renderScheduleInputs();
-        syncBackfillDateBounds();
       }
 
       modal.classList.remove('hidden');
@@ -2231,21 +2381,93 @@
       if (modal) modal.classList.add('hidden');
     };
 
-    // «Указать» — открываем настройки и фокусируем поле добавления задним числом
-    const openBackfillForYesterday = () => {
-      openSettingsModal();
+    // Уникальные таймстампы для выбранного дня: первый — ровно на выбранное время,
+    // остальные — по +1 секунде, чтобы arrayUnion не склеил повторы в одну запись
+    const buildMissedTimestamps = (dateISO, timeStr, count) => {
+      const parts = String(timeStr || '12:00').split(':');
+      const hh = Math.min(23, Math.max(0, parseInt(parts[0], 10) || 0));
+      const mm = Math.min(55, Math.max(0, parseInt(parts[1], 10) || 0));
 
-      const dateInput = $('backfillDate');
-      if (dateInput) syncBackfillDateBounds(addDays(getTodayISO(), -1));
+      const dayStart = new Date(dateISO + 'T00:00:00').getTime();
+      const dayEnd = dayStart + 86400000 - 1000;
 
-      const countInput = $('backfillCount');
-      if (countInput) countInput.value = '';
+      const timeValue = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:00`;
+      let cursor = new Date(dateISO + 'T' + timeValue).getTime();
+      if (!Number.isFinite(cursor)) cursor = dayStart + 12 * 3600000;
+      // Сегодня «задним числом» — не позже текущего момента
+      if (dateISO === getTodayISO()) cursor = Math.min(cursor, Date.now());
+      cursor = Math.max(dayStart, Math.min(cursor, dayEnd));
 
-      if (dateInput) {
-        dateInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        dateInput.focus();
+      const existing = Array.isArray(state?.smoked?.[dateISO]) ? state.smoked[dateISO] : [];
+      const used = new Set(existing.filter(v => typeof v === 'number' && Number.isFinite(v)));
+
+      const stamps = [];
+      for (let i = 0; i < count; i++) {
+        while (used.has(cursor) && cursor < dayEnd) cursor += 1000;
+        if (cursor > dayEnd) {
+          cursor = dayStart;
+          while (used.has(cursor)) cursor += 1000;
+        }
+        used.add(cursor);
+        stamps.push(cursor);
+        cursor += 1000;
       }
+      return stamps;
     };
+
+    // Добавление пропущенных сигарет.
+    // Прошлый день — только счётчики/история, текущий таймер не трогаем вообще.
+    // Сегодня — идущий таймер пересчитываем на ходу, выключенный не запускаем.
+    const addMissedCigarettes = (dateISO, timeStr, count) => {
+      if (!state) return;
+      const today = getTodayISO();
+      if (!isValidISODate(dateISO)) return showToast('Укажите дату', 'bad');
+      if (dateISO > today) return showToast('Дата в будущем', 'bad');
+
+      const n = Math.max(1, Math.min(50, parseInt(count, 10) || 1));
+      if (!state.smoked) state.smoked = {};
+      if (!Array.isArray(state.smoked[dateISO])) state.smoked[dateISO] = [];
+
+      const stamps = buildMissedTimestamps(dateISO, timeStr, n);
+      stamps.forEach(ts => state.smoked[dateISO].push(ts));
+
+      // Точечная запись: только новые таймстампы выбранного дня
+      const missedPatch = { [`smoked.${dateISO}`]: arrayUnion(...stamps) };
+
+      if (dateISO === today) {
+        const runningEnd = Number(state.timerEndTime);
+        const timerRunning = Number.isFinite(runningEnd) && runningEnd > Date.now();
+
+        if (timerRunning) {
+          // Идущий таймер не выключаем — пересчитываем его цель на ходу
+          const nextEnd = computeNextTimerEnd(new Date());
+          if (nextEnd && nextEnd > Date.now()) {
+            state.prevTimerEndTime = state.timerEndTime;
+            state.timerEndTime = nextEnd;
+            timerEndTime = nextEnd;
+            state.liveStrengthCreditedUntil = nextEnd;
+            state.liveCreditedMinutes = 0;
+            state.liveCreditedDate = today;
+            missedPatch.timerEndTime = nextEnd;
+            missedPatch.prevTimerEndTime = state.prevTimerEndTime ?? null;
+            missedPatch.liveStrengthCreditedUntil = nextEnd;
+            missedPatch.liveCreditedMinutes = 0;
+            missedPatch.liveCreditedDate = today;
+          }
+        }
+        // Таймер не запущен — НЕ запускаем: обновляются только счётчики сегодняшнего дня
+      }
+
+      patchUserDoc(missedPatch);
+      saveCachedState(userUid, state);
+      render();
+      renderChart();
+      renderMissedDayBanner();
+      showToast(`Добавлено ${n} шт. за ${dateISO}`, 'good');
+    };
+
+    // «Указать» в плашке вчерашнего дня — мини-окно с вчерашней датой
+    const openMissedForYesterday = () => openMissedModal(addDays(getTodayISO(), -1));
 
     // --- БЫСТРЫЕ ДЕЙСТВИЯ PWA (?action=smoke / ?action=craving) ---
     let pwaActionHandled = false;
@@ -2745,7 +2967,6 @@
         saveCachedState(userUid, state);
         render();
         renderChart();
-        syncBackfillDateBounds();
         showToast('Всё обнулено! Начинаем с чистого листа', 'good');
       };
     } else {
@@ -2798,7 +3019,7 @@
     $('cravingPlusBtn').onclick = () => extendCraving();
     $('cravingCancelBtn').onclick = () => cancelCraving();
     $('missedDayZeroBtn').onclick = () => confirmMissedDayZero();
-    $('missedDayEditBtn').onclick = () => openBackfillForYesterday();
+    $('missedDayEditBtn').onclick = () => openMissedForYesterday();
 
     // Возврат на вкладку: если 5 минут истекли в фоне — сразу завершаем накат
     document.addEventListener('visibilitychange', () => {
@@ -2960,7 +3181,13 @@
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       const modal = $('settingsModal');
-      if (modal && !modal.classList.contains('hidden')) closeSettingsModal();
+      if (modal && !modal.classList.contains('hidden')) {
+        closeSettingsModal();
+        return;
+      }
+      // Мини-окно «+ Пропущенная» закрывается так же
+      const missed = $('missedModal');
+      if (missed && !missed.classList.contains('hidden')) closeMissedModal();
     });
 
     $('saveSettingsBtn').onclick = () => {
@@ -3037,77 +3264,37 @@
       saveCachedState(userUid, state);
       render();
       renderChart();
-      syncBackfillDateBounds();
       closeSettingsModal();
       showToast('Настройки сохранены', 'good');
     };
 
-    $('backfillBtn').onclick = () => {
+    // --- КНОПКА «+ ПРОПУЩЕННАЯ» И МИНИ-ОКНО ---
+    $('addMissedBtn').onclick = () => {
+      if (isResumeClickBlocked()) return; // сквозной клик после возврата из шторки
+      openMissedModal();
+    };
+
+    // Дата всегда внутри [дата старта, сегодня] — будущее недоступно
+    $('missedDate').onchange = () => syncMissedDateBounds();
+
+    $('missedSaveBtn').onclick = () => {
       if (!state) return;
-      const d = $('backfillDate').value;
-      const n = parseInt($('backfillCount').value) || 0;
-      if (!d) return showToast('Укажите дату', 'bad');
-      if (n <= 0) return showToast('Укажите количество', 'bad');
-      if (d > getTodayISO()) return showToast('Дата в будущем', 'bad');
-      if (!state.smoked[d]) state.smoked[d] = [];
+      const dateValue = $('missedDate').value;
+      if (!isValidISODate(dateValue)) return showToast('Укажите дату', 'bad');
+      if (dateValue > getTodayISO()) return showToast('Дата в будущем', 'bad');
 
-      // Добавляем n записей в районе полудня указанного дня.
-      // Каждый таймстамп строго уникален и не совпадает с уже сохранёнными,
-      // иначе arrayUnion молча проигнорирует повторы и повторное нажатие
-      // «Добавить» для той же даты не создаст новых записей.
-      const baseTs = new Date(d + 'T12:00:00').getTime();
-      const dayStartTs = new Date(d + 'T00:00:00').getTime();
-      const dayEndTs = dayStartTs + 86400000 - 1000;
-      const dayExisting = Array.isArray(state.smoked[d]) ? state.smoked[d] : [];
-      const usedTs = new Set(dayExisting.filter(v => typeof v === 'number' && Number.isFinite(v)));
-      const maxExistingTs = usedTs.size ? Math.max(...usedTs) : 0;
+      const timeValue = `${$('missedHour').value}:${$('missedMinute').value}`;
+      const countValue = $('missedCount').value;
 
-      // Старт — полдень + смещение на базе текущего времени, но всегда
-      // позже последнего записанного таймстампа этого дня
-      let cursor = Math.max(baseTs + (Date.now() % 3600000), maxExistingTs + 1000);
-      if (cursor > dayEndTs) cursor = baseTs;
+      closeMissedModal();
+      addMissedCigarettes(dateValue, timeValue, countValue);
+    };
 
-      const newTimestamps = [];
-      for (let i = 0; i < n; i++) {
-        while (usedTs.has(cursor)) cursor += 1000;
-        if (cursor > dayEndTs) {
-          // Полдень исчерпан — переносим остаток в начало этого же дня
-          cursor = dayStartTs + (cursor - dayEndTs);
-          while (usedTs.has(cursor)) cursor += 1000;
-        }
-        const ts = cursor;
-        usedTs.add(ts);
-        state.smoked[d].push(ts);
-        newTimestamps.push(ts);
-        cursor = ts + 1000;
-      }
+    $('missedCancelBtn').onclick = () => closeMissedModal();
 
-      // Точечная запись: к массиву дня добавляются только новые таймстампы
-      const backfillPatch = { [`smoked.${d}`]: arrayUnion(...newTimestamps) };
-
-      // Сигарета, дописанная на сегодня, уменьшает остаток лимита —
-      // сразу пересчитываем таймер следующей сигареты этого дня
-      if (d === getTodayISO()) {
-        state.prevTimerEndTime = state.timerEndTime;
-        state.timerEndTime = computeNextTimerEnd(new Date());
-        timerEndTime = state.timerEndTime;
-        state.liveStrengthCreditedUntil = state.timerEndTime;
-        state.liveCreditedMinutes = 0;
-        state.liveCreditedDate = state.timerEndTime ? getTodayISO() : null;
-        backfillPatch.timerEndTime = state.timerEndTime ?? null;
-        backfillPatch.prevTimerEndTime = state.prevTimerEndTime ?? null;
-        backfillPatch.liveStrengthCreditedUntil = state.liveStrengthCreditedUntil ?? null;
-        backfillPatch.liveCreditedMinutes = 0;
-        backfillPatch.liveCreditedDate = state.liveCreditedDate ?? null;
-      }
-
-      patchUserDoc(backfillPatch);
-      saveCachedState(userUid, state);
-      render();
-      renderChart();
-      renderMissedDayBanner();
-      showToast(`Добавлено ${n} шт. за ${d}`, 'good');
-      $('backfillCount').value = '';
+    // Закрытие по клику на подложку (непрозрачная карточка внутри не закрывает)
+    $('missedModal').onclick = (e) => {
+      if (e.target === $('missedModal')) closeMissedModal();
     };
 
     // --- ТУМБЛЕР УВЕДОМЛЕНИЙ (ВКЛ / ВЫКЛ) ---
