@@ -1,7 +1,7 @@
 {
   "name": "kurilka",
-  "version": "1.0.10",
-  "buildDate": "05.12.2026",
+  "version": "1.0.11",
+  "buildDate": "09.12.2026",
   "description": "Курилка — трекер снижения курения",
   "main": "main.js",
   "private": true,
